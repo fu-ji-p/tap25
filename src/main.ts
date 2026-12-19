@@ -3,6 +3,7 @@ import { APP_NAME, CELL_COUNT } from './config';
 import type { GameResult, ModeId, SaveData } from './types';
 import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
 import { createGameShell } from './ui/screens/game';
+import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult } from './ui/screens/result';
 import { modeInfo } from './ui/modes';
@@ -57,7 +58,19 @@ function dummyGame(mode: ModeId): Screen {
 
 const nav: Nav = {
   home: () => mount(createHome(ctx)),
-  play: (mode) => mount(dummyGame(mode)),
+  play: (mode) => {
+    if (mode === 'numberTouch') {
+      mount(
+        createNumberTouchGame({
+          title: modeInfo(mode).title,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'numberTouch', timeMs: o.timeMs, misses: o.misses }),
+        }),
+      );
+    } else {
+      mount(dummyGame(mode));
+    }
+  },
   result: (result: GameResult) => mount(createResult(ctx, result, { best: null, isNew: false })),
   versusResult: (p1: VersusEntry, p2: VersusEntry) => mount(createVersusResult(ctx, p1, p2)),
   settings: () => nav.home(),

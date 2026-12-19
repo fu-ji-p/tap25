@@ -1,0 +1,95 @@
+import { CELL_COUNT, COUNTDOWN_STEP_MS, NUMBER_TOUCH_PENALTY_MS } from '../../config';
+import { createNumberTouch, tapNumberTouch, totalTimeMs, type NumberTouchState } from '../../core/numberTouch';
+import { createRng, randomSeed } from '../../core/rng';
+import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { formatSeconds } from '../modes';
+
+export type NumberTouchOutcome = { timeMs: number; misses: number };
+
+/**
+ * モード A（ナンバータッチ）を 1 回プレイする画面。
+ * 2 人対戦でもこの画面をそのまま使う（startLabel で誰の番かを示す）。
+ */
+export function createNumberTouchGame(opts: {
+  title: string;
+  startLabel?: string;
+  seed?: number;
+  onQuit: () => void;
+  onFinish: (outcome: NumberTouchOutcome) => void;
+}): GameShell {
+  let state: NumberTouchState = createNumberTouch(createRng(opts.seed ?? randomSeed()));
+  let playing = false;
+  let startAt = 0;
+  let stopLoop: (() => void) | null = null;
+
+  const shell = createGameShell({
+    title: opts.title,
+    stats: [
+      { key: 'next', label: 'つぎ' },
+      { key: 'time', label: 'タイム', wide: true },
+      { key: 'miss', label: 'ミス' },
+    ],
+    onQuit: opts.onQuit,
+    onTap: (index) => onTap(index),
+  });
+  const { board, scope } = shell;
+
+  const showTime = (now: number) => shell.setStat('time', formatSeconds(totalTimeMs(state, now - startAt)));
+
+  function onTap(index: number): void {
+    if (!playing) return;
+    const now = performance.now();
+    const { state: next, result } = tapNumberTouch(state, index);
+    state = next;
+    switch (result) {
+      case 'correct':
+        board.setCell(index, { state: 'done' });
+        board.pulse(index, 'tap');
+        shell.setStat('next', String(state.next));
+        break;
+      case 'wrong':
+        board.pulse(index, 'wrong');
+        shell.setStat('miss', String(state.misses));
+        shell.floatText(`+${(NUMBER_TOUCH_PENALTY_MS / 1000).toFixed(1)}`);
+        showTime(now);
+        break;
+      case 'cleared': {
+        playing = false;
+        stopLoop?.();
+        board.setCell(index, { state: 'done' });
+        board.setLocked(true);
+        const timeMs = totalTimeMs(state, now - startAt);
+        shell.setStat('next', '—');
+        shell.setStat('time', formatSeconds(timeMs));
+        shell.setMessage('クリア！', 'good');
+        scope.timeout(() => opts.onFinish({ timeMs, misses: state.misses }), 900);
+        break;
+      }
+      case 'ignored':
+        break;
+    }
+  }
+
+  async function run(): Promise<void> {
+    board.setLocked(true);
+    shell.setStat('next', '1');
+    shell.setStat('time', formatSeconds(0));
+    shell.setStat('miss', '0');
+    shell.setMessage('1から じゅんばんに タッチしてね');
+    await waitForStart(shell, opts.startLabel);
+    await countdown(shell, COUNTDOWN_STEP_MS);
+    for (let i = 0; i < CELL_COUNT; i++) {
+      board.setCell(i, { label: String(state.layout[i]), state: 'idle' });
+    }
+    shell.setMessage('');
+    startAt = performance.now();
+    playing = true;
+    board.setLocked(false);
+    stopLoop = scope.loop((now) => {
+      if (playing) showTime(now);
+    });
+  }
+
+  void run();
+  return shell;
+}
