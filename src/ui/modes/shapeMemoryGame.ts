@@ -1,5 +1,5 @@
 import { feedback } from '../../audio';
-import { CELL_COUNT, SHAPE_MEMORY_SHOW_MS } from '../../config';
+import { DIFFICULTIES, SHAPE_MEMORY_SHOW_MS, cellCountOf, type Difficulty } from '../../config';
 import { createRng, randomSeed } from '../../core/rng';
 import {
   createShapeMemory,
@@ -30,16 +30,22 @@ function legend(): HTMLElement {
 /** モード C（かたちきおく） */
 export function createShapeMemoryGame(opts: {
   title: string;
+  difficulty: Difficulty;
   seed?: number;
   onQuit: () => void;
   onFinish: (level: number) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
-  let state: ShapeMemoryState = createShapeMemory(rng);
+  const cellCount = cellCountOf(opts.difficulty);
+  let state: ShapeMemoryState = createShapeMemory(rng, {
+    cellCount,
+    maxLit: DIFFICULTIES[opts.difficulty].shapeMaxLit,
+  });
   let resolveSubmit: (() => void) | null = null;
 
   const shell = createGameShell({
     title: opts.title,
+    size: DIFFICULTIES[opts.difficulty].size,
     stats: [
       { key: 'level', label: 'レベル' },
       { key: 'count', label: 'えらんだ', wide: true },
@@ -68,7 +74,7 @@ export function createShapeMemoryGame(opts: {
   const showDiff = (diff: ShapeDiff) => {
     const set = (list: readonly number[], st: 'correct' | 'missed' | 'extra', word: string) =>
       list.forEach((i) => board.setCell(i, { state: st, pressed: null, ariaLabel: `マス ${i + 1} ${word}` }));
-    for (let i = 0; i < CELL_COUNT; i++) board.setCell(i, { state: 'idle', pressed: null });
+    for (let i = 0; i < cellCount; i++) board.setCell(i, { state: 'idle', pressed: null });
     set(diff.correct, 'correct', 'あたり');
     set(diff.missed, 'missed', 'わすれ');
     set(diff.extra, 'extra', 'よけい');
@@ -95,7 +101,7 @@ export function createShapeMemoryGame(opts: {
       state.target.forEach((i) => board.setCell(i, { state: 'idle' }));
 
       state = startInput(state);
-      for (let i = 0; i < CELL_COUNT; i++) board.setCell(i, { pressed: false });
+      for (let i = 0; i < cellCount; i++) board.setCell(i, { pressed: false });
       shell.setMessage('おなじ ところを タッチ', 'good');
       board.setLocked(false);
       await new Promise<void>((resolve) => {

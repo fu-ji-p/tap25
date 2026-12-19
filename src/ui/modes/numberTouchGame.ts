@@ -1,4 +1,4 @@
-import { CELL_COUNT, COUNTDOWN_STEP_MS, NUMBER_TOUCH_PENALTY_MS } from '../../config';
+import { COUNTDOWN_STEP_MS, DIFFICULTIES, NUMBER_TOUCH_PENALTY_MS, cellCountOf, type Difficulty } from '../../config';
 import { createNumberTouch, tapNumberTouch, totalTimeMs, type NumberTouchState } from '../../core/numberTouch';
 import { createRng, randomSeed } from '../../core/rng';
 import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
@@ -13,6 +13,7 @@ export type NumberTouchOutcome = { timeMs: number; misses: number };
  */
 export function createNumberTouchGame(opts: {
   title: string;
+  difficulty: Difficulty;
   startLabel?: string;
   /** スタートボタンの上に出す説明（2 人対戦の交代画面など） */
   intro?: Node | string;
@@ -22,13 +23,15 @@ export function createNumberTouchGame(opts: {
   onQuit: () => void;
   onFinish: (outcome: NumberTouchOutcome) => void;
 }): GameShell {
-  let state: NumberTouchState = createNumberTouch(createRng(opts.seed ?? randomSeed()));
+  const cellCount = cellCountOf(opts.difficulty);
+  let state: NumberTouchState = createNumberTouch(createRng(opts.seed ?? randomSeed()), cellCount);
   let playing = false;
   let startAt = 0;
   let stopLoop: (() => void) | null = null;
 
   const shell = createGameShell({
     title: opts.title,
+    size: DIFFICULTIES[opts.difficulty].size,
     stats: [
       { key: 'next', label: 'つぎ' },
       { key: 'time', label: 'タイム', wide: true },
@@ -86,7 +89,7 @@ export function createNumberTouchGame(opts: {
     shell.setMessage(opts.who ? `${opts.who} の ばん` : '1から じゅんばんに タッチしてね');
     await waitForStart(shell, opts.startLabel, opts.intro);
     await countdown(shell, COUNTDOWN_STEP_MS);
-    for (let i = 0; i < CELL_COUNT; i++) {
+    for (let i = 0; i < cellCount; i++) {
       board.setCell(i, { label: String(state.layout[i]), state: 'idle' });
     }
     shell.setMessage(opts.who ? `${opts.who} の ばん` : '');

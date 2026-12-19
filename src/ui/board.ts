@@ -1,4 +1,3 @@
-import { BOARD_SIZE, CELL_COUNT } from '../config';
 import type { CellState } from '../types';
 import { h } from './dom';
 
@@ -31,25 +30,29 @@ export interface Board {
 const PULSE_MS: Record<PulseKind, number> = { wrong: 420, tap: 220 };
 
 /**
- * 5×5 の盤面。タップは pointerdown で判定し、マルチタッチでも取りこぼさない。
+ * size×size の盤面（4×4 / 5×5 / 6×6）。タップは pointerdown で判定し、マルチタッチでも取りこぼさない。
  * キーボード操作（Enter / Space）は click 経由で同じコールバックに渡す。
  */
 export function createBoard(opts: {
   onTap: (index: number) => void;
   label: string;
+  /** 一辺のマス数 */
+  size: number;
 }): Board {
+  const cellCount = opts.size * opts.size;
   const root = h('div', {
     class: 'board',
     role: 'group',
     'aria-label': opts.label,
-    style: `--size:${BOARD_SIZE}`,
+    style: `--size:${opts.size}`,
+    'data-size': opts.size,
   });
   const cells: HTMLButtonElement[] = [];
   const labels: HTMLSpanElement[] = [];
   const pulseTimers = new Map<number, number>();
   let locked = false;
 
-  for (let i = 0; i < CELL_COUNT; i++) {
+  for (let i = 0; i < cellCount; i++) {
     const label = h('span', { class: 'cell-label' });
     const btn = h(
       'button',
@@ -121,7 +124,7 @@ export function createBoard(opts: {
     el: root,
     setCell,
     reset() {
-      for (let i = 0; i < CELL_COUNT; i++) {
+      for (let i = 0; i < cellCount; i++) {
         setCell(i, { label: '', state: 'idle', pressed: null });
         cells[i]?.classList.remove('pulse-wrong', 'pulse-tap');
       }

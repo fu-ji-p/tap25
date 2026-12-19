@@ -1,4 +1,5 @@
 import { versusWinner } from '../../core/numberTouch';
+import { DIFFICULTIES, type Difficulty } from '../../config';
 import type { GameResult } from '../../types';
 import type { AppContext, Screen, VersusEntry } from '../context';
 import { button, h } from '../dom';
@@ -23,6 +24,12 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
   return mode === 'numberTouch'
     ? h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }))
     : h('p', { class: 'result-value' }, h('span', { class: 'unit', text: 'レベル' }), String(value));
+}
+
+/** 難易度の札（「かんたん 4×4」） */
+function difficultyBadge(d: Difficulty): HTMLElement {
+  const { label, size } = DIFFICULTIES[d];
+  return h('p', { class: `difficulty-badge difficulty-${d}`, text: `${label}（${size}×${size}）` });
 }
 
 function actions(ctx: AppContext, mode: Parameters<AppContext['nav']['play']>[0]): HTMLElement {
@@ -50,6 +57,7 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
     'main',
     { class: 'screen result' },
     h('h1', { class: 'screen-title', text: `${title} けっか`, tabindex: '-1' }),
+    difficultyBadge(result.difficulty),
     main,
     actions(ctx, result.mode),
   );
@@ -57,7 +65,12 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
 }
 
 /** 2 人対戦の比較リザルト */
-export function createVersusResult(ctx: AppContext, p1: VersusEntry, p2: VersusEntry): Screen {
+export function createVersusResult(
+  ctx: AppContext,
+  difficulty: Difficulty,
+  p1: VersusEntry,
+  p2: VersusEntry,
+): Screen {
   const scope = new Scope();
   const winner = versusWinner(p1.timeMs, p2.timeMs);
 
@@ -76,6 +89,7 @@ export function createVersusResult(ctx: AppContext, p1: VersusEntry, p2: VersusE
     'main',
     { class: 'screen result versus' },
     h('h1', { class: 'screen-title', text: 'たいせん けっか', tabindex: '-1' }),
+    difficultyBadge(difficulty),
     h('p', { class: `versus-verdict${winner === 0 ? ' draw' : ''}`, text: verdict }),
     h('div', { class: 'versus-cards' }, card(1, p1), card(2, p2)),
     actions(ctx, 'versus'),

@@ -1,10 +1,12 @@
-import { CELL_COUNT, LIGHT_MEMORY_TIMING } from '../config';
+import { LIGHT_MEMORY_TIMING } from '../config';
 import { randInt, type Rng } from './rng';
 
 /** showing: 再生中（入力不可） / input: 入力待ち / success: このレベル成功 / over: ゲームオーバー */
 export type LightMemoryPhase = 'showing' | 'input' | 'success' | 'over';
 
 export type LightMemoryState = {
+  /** 盤面のマス数（16 / 25 / 36） */
+  readonly cellCount: number;
   /** 光る順番（マス番号）。長さ = レベル */
   readonly sequence: readonly number[];
   /** 次に入力すべき位置 */
@@ -15,8 +17,8 @@ export type LightMemoryState = {
 export type LightMemoryTapResult = 'correct' | 'levelClear' | 'wrong' | 'ignored';
 
 /** レベル 1（1 個）で始める */
-export function createLightMemory(rng: Rng): LightMemoryState {
-  return { sequence: [randInt(rng, CELL_COUNT)], inputIndex: 0, phase: 'showing' };
+export function createLightMemory(rng: Rng, cellCount: number): LightMemoryState {
+  return { cellCount, sequence: [randInt(rng, cellCount)], inputIndex: 0, phase: 'showing' };
 }
 
 export function level(state: LightMemoryState): number {
@@ -47,7 +49,12 @@ export function tapLightMemory(
 /** 成功後、末尾にランダムな 1 個を足して次のレベルへ（同じマスが続いてもよい） */
 export function nextLevel(state: LightMemoryState, rng: Rng): LightMemoryState {
   if (state.phase !== 'success') return state;
-  return { sequence: [...state.sequence, randInt(rng, CELL_COUNT)], inputIndex: 0, phase: 'showing' };
+  return {
+    ...state,
+    sequence: [...state.sequence, randInt(rng, state.cellCount)],
+    inputIndex: 0,
+    phase: 'showing',
+  };
 }
 
 /** 記録＝最後に成功したレベル */

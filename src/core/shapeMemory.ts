@@ -1,10 +1,18 @@
-import { CELL_COUNT, SHAPE_MEMORY_MAX_LIT, SHAPE_MEMORY_OFFSET } from '../config';
+import { SHAPE_MEMORY_OFFSET } from '../config';
 import { sampleIndices, type Rng } from './rng';
 
 /** showing: 表示中（入力不可） / input: 入力中 / success: 成功 / over: ゲームオーバー */
 export type ShapeMemoryPhase = 'showing' | 'input' | 'success' | 'over';
 
-export type ShapeMemoryState = {
+/** 盤面の条件（難易度で変わる） */
+export type ShapeMemoryBoard = {
+  /** マス数（16 / 25 / 36） */
+  readonly cellCount: number;
+  /** 点灯数の上限 */
+  readonly maxLit: number;
+};
+
+export type ShapeMemoryState = ShapeMemoryBoard & {
   readonly level: number;
   /** 点灯するマス（昇順） */
   readonly target: readonly number[];
@@ -20,22 +28,24 @@ export type ShapeDiff = {
   readonly extra: readonly number[];
 };
 
-/** レベル n で点灯する個数（n + 2、上限 15） */
-export function litCount(level: number): number {
-  return Math.min(Math.max(1, level) + SHAPE_MEMORY_OFFSET, SHAPE_MEMORY_MAX_LIT);
+/** レベル n で点灯する個数（n + 2、上限 maxLit。盤面のマス数は超えない） */
+export function litCount(level: number, board: ShapeMemoryBoard): number {
+  return Math.min(Math.max(1, level) + SHAPE_MEMORY_OFFSET, board.maxLit, board.cellCount);
 }
 
-function makeLevel(level: number, rng: Rng): ShapeMemoryState {
+function makeLevel(level: number, board: ShapeMemoryBoard, rng: Rng): ShapeMemoryState {
   return {
+    cellCount: board.cellCount,
+    maxLit: board.maxLit,
     level,
-    target: sampleIndices(rng, CELL_COUNT, litCount(level)),
-    answer: Array.from({ length: CELL_COUNT }, () => false),
+    target: sampleIndices(rng, board.cellCount, litCount(level, board)),
+    answer: Array.from({ length: board.cellCount }, () => false),
     phase: 'showing',
   };
 }
 
-export function createShapeMemory(rng: Rng): ShapeMemoryState {
-  return makeLevel(1, rng);
+export function createShapeMemory(rng: Rng, board: ShapeMemoryBoard): ShapeMemoryState {
+  return makeLevel(1, board, rng);
 }
 
 /** 表示が終わったら入力中にする */
@@ -46,7 +56,7 @@ export function startInput(state: ShapeMemoryState): ShapeMemoryState {
 
 /** マスの点灯／消灯を切り替える（入力中のみ） */
 export function toggleCell(state: ShapeMemoryState, index: number): ShapeMemoryState {
-  if (state.phase !== 'input' || index < 0 || index >= CELL_COUNT) return state;
+  if (state.phase !== 'input' || index < 0 || index >= state.cellCount) return state;
   const answer = state.answer.slice();
   answer[index] = !answer[index];
   return { ...state, answer };
@@ -61,7 +71,8 @@ export function diffAnswer(target: readonly number[], answer: readonly boolean[]
   const correct: number[] = [];
   const missed: number[] = [];
   const extra: number[] = [];
-  for (let i = 0; i < CELL_COUNT; i++) {
+  const n = Math.max(answer.length, ...target.map((i) => i + 1));
+  for (let i = 0; i < n; i++) {
     const inT = t.has(i);
     const inA = answer[i] === true;
     if (inT && inA) correct.push(i);
@@ -85,7 +96,7 @@ export function submitShapeMemory(state: ShapeMemoryState): {
 
 export function nextLevel(state: ShapeMemoryState, rng: Rng): ShapeMemoryState {
   if (state.phase !== 'success') return state;
-  return makeLevel(state.level + 1, rng);
+  return makeLevel(state.level + 1, state, rng);
 }
 
 /** 記録＝最後に成功したレベル */

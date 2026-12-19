@@ -1,17 +1,31 @@
+import type { Difficulty } from './config';
+
+export type { Difficulty } from './config';
+
 /** ゲームモード */
 export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'versus';
 
 /** 記録を保存するモード */
 export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory';
 
-/** localStorage に保存するデータ（キー tap25:v1） */
+/** 1 つの難易度のベスト記録 */
+export type BestRecords = {
+  numberTouch: number | null; // ミリ秒
+  lightMemory: number | null; // レベル
+  shapeMemory: number | null; // レベル
+};
+
+/** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
 export type SaveData = {
+  version: 2;
+  best: Record<Difficulty, BestRecords>;
+  settings: { sound: boolean; vibration: boolean; difficulty: Difficulty };
+};
+
+/** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
+export type SaveDataV1 = {
   version: 1;
-  best: {
-    numberTouch: number | null; // ミリ秒
-    lightMemory: number | null; // レベル
-    shapeMemory: number | null; // レベル
-  };
+  best: BestRecords;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -27,6 +41,6 @@ export type CellState =
 
 /** 1 回のプレイ結果 */
 export type GameResult =
-  | { mode: 'numberTouch'; timeMs: number; misses: number }
-  | { mode: 'lightMemory'; level: number }
-  | { mode: 'shapeMemory'; level: number };
+  | { mode: 'numberTouch'; difficulty: Difficulty; timeMs: number; misses: number }
+  | { mode: 'lightMemory'; difficulty: Difficulty; level: number }
+  | { mode: 'shapeMemory'; difficulty: Difficulty; level: number };

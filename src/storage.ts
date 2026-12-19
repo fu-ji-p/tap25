@@ -1,50 +1,82 @@
-import { STORAGE_KEY } from './config';
-import type { RecordMode, SaveData } from './types';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, STORAGE_KEY, type Difficulty } from './config';
+import type { BestRecords, RecordMode, SaveData } from './types';
+
+const emptyBest = (): BestRecords => ({ numberTouch: null, lightMemory: null, shapeMemory: null });
 
 /** 初期値 */
 export function defaultSave(): SaveData {
   return {
-    version: 1,
-    best: { numberTouch: null, lightMemory: null, shapeMemory: null },
-    settings: { sound: true, vibration: true },
+    version: 2,
+    best: { easy: emptyBest(), normal: emptyBest(), hard: emptyBest() },
+    settings: { sound: true, vibration: true, difficulty: DEFAULT_DIFFICULTY },
   };
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+type Obj = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const asRecord = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 
 const asBool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 
+const isDifficulty = (v: unknown): v is Difficulty => typeof v === 'string' && Object.hasOwn(DIFFICULTIES, v);
+
+/** 1 難易度ぶんのベスト記録を読む。おかしい項目だけ null にする */
+function parseBest(v: unknown): BestRecords {
+  const b = isObject(v) ? v : {};
+  return {
+    numberTouch: asRecord(b.numberTouch),
+    lightMemory: asRecord(b.lightMemory),
+    shapeMemory: asRecord(b.shapeMemory),
+  };
+}
+
+function parseSettings(v: unknown): SaveData['settings'] {
+  const base = defaultSave().settings;
+  const s = isObject(v) ? v : {};
+  return {
+    sound: asBool(s.sound, base.sound),
+    vibration: asBool(s.vibration, base.vibration),
+    difficulty: isDifficulty(s.difficulty) ? s.difficulty : base.difficulty,
+  };
+}
+
+/**
+ * 旧形式（version 1：盤面は 5×5 のみ）を version 2 へ移行する。
+ * 当時の記録はすべて「ふつう」の記録として残し、設定（音・振動）も引き継ぐ。
+ */
+export function migrateV1(data: Obj): SaveData {
+  const base = defaultSave();
+  return {
+    version: 2,
+    best: { ...base.best, normal: parseBest(data.best) },
+    settings: { ...parseSettings(data.settings), difficulty: DEFAULT_DIFFICULTY },
+  };
+}
+
 /**
  * 保存文字列を SaveData にする。壊れた JSON・形式違い・空のときは初期値を返す（例外を投げない）。
- * version 1 の中で一部の項目だけおかしい場合は、その項目だけ初期値にして残りは活かす。
- * 将来 SaveData.version を上げるときは、ここに旧形式からの移行処理を書く。
+ * 一部の項目だけおかしい場合は、その項目だけ初期値にして残りは活かす。
+ * 旧形式（version 1）は移行して返す。記録を黙って消さない。
  */
 export function parseSave(raw: string | null | undefined): SaveData {
-  const base = defaultSave();
-  if (!raw) return base;
+  if (!raw) return defaultSave();
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return base;
+    return defaultSave();
   }
-  if (!isObject(data) || data.version !== 1) return base;
+  if (!isObject(data)) return defaultSave();
+  if (data.version === 1) return migrateV1(data);
+  if (data.version !== 2) return defaultSave();
   const best = isObject(data.best) ? data.best : {};
-  const settings = isObject(data.settings) ? data.settings : {};
   return {
-    version: 1,
-    best: {
-      numberTouch: asRecord(best.numberTouch),
-      lightMemory: asRecord(best.lightMemory),
-      shapeMemory: asRecord(best.shapeMemory),
-    },
-    settings: {
-      sound: asBool(settings.sound, base.settings.sound),
-      vibration: asBool(settings.vibration, base.settings.vibration),
-    },
+    version: 2,
+    best: { easy: parseBest(best.easy), normal: parseBest(best.normal), hard: parseBest(best.hard) },
+    settings: parseSettings(data.settings),
   };
 }
 
@@ -73,19 +105,28 @@ export function isBetter(mode: RecordMode, value: number, best: number | null): 
 }
 
 /**
- * 今回の記録でベストを更新する。レベル 0（1 問目で失敗）は記録しない。
+ * 今回の記録で、その難易度のベストを更新する。レベル 0（1 問目で失敗）は記録しない。
  */
 export function applyRecord(
   data: SaveData,
+  difficulty: Difficulty,
   mode: RecordMode,
   value: number,
 ): { data: SaveData; isNew: boolean } {
   const valid = Number.isFinite(value) && (mode === 'numberTouch' ? value > 0 : value >= 1);
-  if (!valid || !isBetter(mode, value, data.best[mode])) return { data, isNew: false };
-  return { data: { ...data, best: { ...data.best, [mode]: value } }, isNew: true };
+  if (!valid || !isBetter(mode, value, data.best[difficulty][mode])) return { data, isNew: false };
+  return {
+    data: { ...data, best: { ...data.best, [difficulty]: { ...data.best[difficulty], [mode]: value } } },
+    isNew: true,
+  };
 }
 
-/** 記録だけを消す（設定は残す） */
+/** 記録だけを消す（すべての難易度。設定は残す） */
 export function resetRecords(data: SaveData): SaveData {
   return { ...data, best: defaultSave().best };
+}
+
+/** 選んでいる難易度を変える */
+export function setDifficulty(data: SaveData, difficulty: Difficulty): SaveData {
+  return { ...data, settings: { ...data.settings, difficulty } };
 }

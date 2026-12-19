@@ -8,7 +8,7 @@ import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult } from './ui/screens/result';
-import { modeInfo } from './ui/modes';
+import { titleWithDifficulty } from './ui/modes';
 import { createSettings } from './ui/screens/settings';
 import { applyRecord, loadSave, writeSave } from './storage';
 import { initFeedback } from './audio';
@@ -19,6 +19,8 @@ if (!root) throw new Error('#app がありません');
 const app: HTMLDivElement = root;
 
 let save: SaveData = loadSave();
+// 旧形式から移行した場合も含め、読み込んだ内容を新しい形式で書き戻しておく
+writeSave(save);
 
 let current: Screen | null = null;
 
@@ -36,41 +38,47 @@ function mount(screen: Screen): void {
 const nav: Nav = {
   home: () => mount(createHome(ctx)),
   play: (mode) => {
+    const difficulty = save.settings.difficulty;
+    const title = titleWithDifficulty(mode, difficulty);
     if (mode === 'numberTouch') {
       mount(
         createNumberTouchGame({
-          title: modeInfo(mode).title,
+          title,
+          difficulty,
           onQuit: () => nav.home(),
-          onFinish: (o) => nav.result({ mode: 'numberTouch', timeMs: o.timeMs, misses: o.misses }),
+          onFinish: (o) => nav.result({ mode: 'numberTouch', difficulty, timeMs: o.timeMs, misses: o.misses }),
         }),
       );
     } else if (mode === 'lightMemory') {
       mount(
         createLightMemoryGame({
-          title: modeInfo(mode).title,
+          title,
+          difficulty,
           onQuit: () => nav.home(),
-          onFinish: (level) => nav.result({ mode: 'lightMemory', level }),
+          onFinish: (level) => nav.result({ mode: 'lightMemory', difficulty, level }),
         }),
       );
     } else if (mode === 'shapeMemory') {
       mount(
         createShapeMemoryGame({
-          title: modeInfo(mode).title,
+          title,
+          difficulty,
           onQuit: () => nav.home(),
-          onFinish: (level) => nav.result({ mode: 'shapeMemory', level }),
+          onFinish: (level) => nav.result({ mode: 'shapeMemory', difficulty, level }),
         }),
       );
     } else {
-      startVersus({ title: modeInfo(mode).title, nav, mount });
+      startVersus({ title, difficulty, nav, mount });
     }
   },
   result: (result: GameResult) => {
     const value = result.mode === 'numberTouch' ? result.timeMs : result.level;
-    const { data, isNew } = applyRecord(save, result.mode, value);
+    const { data, isNew } = applyRecord(save, result.difficulty, result.mode, value);
     if (isNew) ctx.updateSave(() => data);
-    mount(createResult(ctx, result, { best: save.best[result.mode], isNew }));
+    mount(createResult(ctx, result, { best: save.best[result.difficulty][result.mode], isNew }));
   },
-  versusResult: (p1: VersusEntry, p2: VersusEntry) => mount(createVersusResult(ctx, p1, p2)),
+  versusResult: (difficulty, p1: VersusEntry, p2: VersusEntry) =>
+    mount(createVersusResult(ctx, difficulty, p1, p2)),
   settings: () => mount(createSettings(ctx)),
 };
 

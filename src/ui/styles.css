@@ -196,6 +196,80 @@ button {
   }
 }
 
+/* むずかしさの切り替え */
+.difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: 18px;
+}
+
+.difficulty-btn {
+  min-height: 58px;
+  border: 3px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  padding: 4px 2px;
+  transition: background-color 0.12s, transform 0.08s;
+}
+
+.difficulty-btn:active {
+  transform: scale(0.97);
+}
+
+.difficulty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.difficulty-label {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.difficulty-size {
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 選択中：色に加えて太い枠と ✓ で示す */
+.difficulty-btn[aria-checked='true'] {
+  background: var(--navy);
+  border-color: var(--lit);
+  color: #fff;
+}
+
+.difficulty-btn[aria-checked='true'] .difficulty-size {
+  color: var(--lit);
+}
+
+.difficulty-btn[aria-checked='true'] .difficulty-label::before {
+  content: '✓ ';
+  color: var(--lit);
+}
+
+.difficulty-badge {
+  justify-self: center;
+  align-self: center;
+  font-weight: 800;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 2px 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .difficulty-badge {
+    border-color: var(--lit);
+    color: var(--lit);
+  }
+}
+
 .mode-list {
   list-style: none;
   margin: 0;
@@ -280,6 +354,9 @@ button {
   overflow: hidden;
   max-width: none;
   gap: 10px;
+  /* 6×6 でも幅 320px で 1 マス 44px 以上を保つため、左右の余白を詰める */
+  padding-left: calc(var(--safe-l) + 10px);
+  padding-right: calc(var(--safe-r) + 10px);
 }
 
 .game-top {
@@ -358,7 +435,8 @@ button {
   display: grid;
   grid-template-columns: repeat(var(--size), 1fr);
   grid-template-rows: repeat(var(--size), 1fr);
-  gap: 2.2%;
+  /* 5×5 で 2.2%、4×4 で広め、6×6 で狭め */
+  gap: calc(11% / var(--size));
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -375,7 +453,8 @@ button {
   border-radius: 18%;
   background: var(--cell);
   color: var(--cell-fg);
-  font-size: min(9cqw, 9cqh, 52px);
+  /* マスの大きさに合わせる（5×5 で盤面の約 9%） */
+  font-size: min(calc(45cqmin / var(--size)), 60px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -412,7 +491,7 @@ button {
   color: var(--cell-done-fg);
   box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.12);
   transform: translateY(3px);
-  font-size: min(6.5cqw, 6.5cqh, 38px);
+  font-size: min(calc(32cqmin / var(--size)), 42px);
 }
 
 /* 点灯：黄 + 光の輪 + 拡大 */
@@ -740,7 +819,8 @@ button {
 }
 
 .new-record {
-  font-size: 1.5rem;
+  font-size: clamp(1.15rem, 6.5vw, 1.5rem);
+  white-space: nowrap;
   font-weight: 900;
   color: var(--navy-strong);
   background: var(--lit);

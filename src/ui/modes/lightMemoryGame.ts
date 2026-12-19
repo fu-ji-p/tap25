@@ -1,4 +1,5 @@
 import { feedback } from '../../audio';
+import { DIFFICULTIES, cellCountOf, type Difficulty } from '../../config';
 import {
   createLightMemory,
   lastClearedLevel,
@@ -15,17 +16,19 @@ import { createGameShell, waitForStart, type GameShell } from '../screens/game';
 /** モード B（ひかりきおく） */
 export function createLightMemoryGame(opts: {
   title: string;
+  difficulty: Difficulty;
   seed?: number;
   onQuit: () => void;
   onFinish: (level: number) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
-  let state: LightMemoryState = createLightMemory(rng);
+  let state: LightMemoryState = createLightMemory(rng, cellCountOf(opts.difficulty));
   let resolveInput: ((r: 'clear' | 'wrong') => void) | null = null;
   const flashTimers = new Map<number, number>();
 
   const shell = createGameShell({
     title: opts.title,
+    size: DIFFICULTIES[opts.difficulty].size,
     stats: [
       { key: 'level', label: 'レベル' },
       { key: 'left', label: 'のこり' },

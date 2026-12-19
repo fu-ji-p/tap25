@@ -26,12 +26,14 @@ export interface GameShell extends Screen {
 
 export function createGameShell(opts: {
   title: string;
+  /** 盤面の一辺のマス数 */
+  size: number;
   stats: StatDef[];
   onQuit: () => void;
   onTap: (index: number) => void;
 }): GameShell {
   const scope = new Scope();
-  const board = createBoard({ onTap: opts.onTap, label: `${opts.title}の ばん` });
+  const board = createBoard({ onTap: opts.onTap, label: `${opts.title}の ばん`, size: opts.size });
   scope.onDispose(() => board.dispose());
 
   const statValues = new Map<string, HTMLElement>();

@@ -1,10 +1,10 @@
-import { CELL_COUNT, NUMBER_TOUCH_PENALTY_MS } from '../config';
+import { NUMBER_TOUCH_PENALTY_MS } from '../config';
 import { range1, shuffle, type Rng } from './rng';
 
 export type NumberTouchState = {
-  /** マス番号 → 表示する数字（1〜25） */
+  /** マス番号 → 表示する数字（1〜マス数） */
   readonly layout: readonly number[];
-  /** 次にタップすべき数字（クリア後は 26） */
+  /** 次にタップすべき数字（クリア後は マス数 + 1） */
   readonly next: number;
   readonly misses: number;
   readonly penaltyMs: number;
@@ -12,14 +12,15 @@ export type NumberTouchState = {
 };
 
 /**
- * correct: 正解 / wrong: 不正解（ペナルティ） / cleared: 25 をタップしてクリア /
+ * correct: 正解 / wrong: 不正解（ペナルティ） / cleared: 最後の数字をタップしてクリア /
  * ignored: 押下済みのマス、またはクリア後のタップ（何も起きない）
  */
 export type NumberTouchTapResult = 'correct' | 'wrong' | 'cleared' | 'ignored';
 
-export function createNumberTouch(rng: Rng): NumberTouchState {
+/** cellCount マス（16 / 25 / 36）に 1〜cellCount をランダムに並べる */
+export function createNumberTouch(rng: Rng, cellCount: number): NumberTouchState {
   return {
-    layout: shuffle(rng, range1(CELL_COUNT)),
+    layout: shuffle(rng, range1(cellCount)),
     next: 1,
     misses: 0,
     penaltyMs: 0,
@@ -52,7 +53,7 @@ export function tapNumberTouch(
     };
   }
   const next = state.next + 1;
-  const cleared = n === CELL_COUNT;
+  const cleared = n === state.layout.length;
   return { state: { ...state, next, cleared }, result: cleared ? 'cleared' : 'correct' };
 }
 
