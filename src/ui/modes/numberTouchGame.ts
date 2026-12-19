@@ -3,6 +3,7 @@ import { createNumberTouch, tapNumberTouch, totalTimeMs, type NumberTouchState }
 import { createRng, randomSeed } from '../../core/rng';
 import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
 import { formatSeconds } from '../modes';
+import { feedback } from '../../audio';
 
 export type NumberTouchOutcome = { timeMs: number; misses: number };
 
@@ -46,22 +47,25 @@ export function createNumberTouchGame(opts: {
         board.setCell(index, { state: 'done' });
         board.pulse(index, 'tap');
         shell.setStat('next', String(state.next));
+        feedback.correct();
         break;
       case 'wrong':
         board.pulse(index, 'wrong');
         shell.setStat('miss', String(state.misses));
         shell.floatText(`+${(NUMBER_TOUCH_PENALTY_MS / 1000).toFixed(1)}`);
         showTime(now);
+        feedback.wrong();
         break;
       case 'cleared': {
         playing = false;
         stopLoop?.();
         board.setCell(index, { state: 'done' });
         board.setLocked(true);
-        const timeMs = totalTimeMs(state, now - startAt);
+        const timeMs = Math.round(totalTimeMs(state, now - startAt));
         shell.setStat('next', '—');
         shell.setStat('time', formatSeconds(timeMs));
         shell.setMessage('クリア！', 'good');
+        feedback.clear();
         scope.timeout(() => opts.onFinish({ timeMs, misses: state.misses }), 900);
         break;
       }

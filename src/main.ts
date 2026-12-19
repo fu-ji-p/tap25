@@ -9,6 +9,7 @@ import { createResult, createVersusResult } from './ui/screens/result';
 import { modeInfo } from './ui/modes';
 import { createSettings } from './ui/screens/settings';
 import { applyRecord, loadSave, writeSave } from './storage';
+import { initFeedback } from './audio';
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) throw new Error('#app がありません');
@@ -88,4 +89,5 @@ const ctx: AppContext = {
   },
 };
 
+initFeedback(() => save.settings);
 nav.home();
