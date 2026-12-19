@@ -2,7 +2,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
-import { APP_NAME } from './src/config';
+import { APP_NAME } from './src/config.ts';
 
 declare const process: { env: Record<string, string | undefined> };
 
