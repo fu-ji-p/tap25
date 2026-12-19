@@ -1,6 +1,74 @@
-import { APP_NAME } from './config';
+import './ui/styles.css';
+import { APP_NAME, CELL_COUNT } from './config';
+import type { GameResult, ModeId, SaveData } from './types';
+import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
+import { createGameShell } from './ui/screens/game';
+import { createHome } from './ui/screens/home';
+import { createResult, createVersusResult } from './ui/screens/result';
+import { modeInfo } from './ui/modes';
 
-const app = document.querySelector<HTMLDivElement>('#app');
-if (app) {
-  app.textContent = `${APP_NAME}（バージョン ${__APP_VERSION__}）`;
+const root = document.querySelector<HTMLDivElement>('#app');
+if (!root) throw new Error('#app がありません');
+const app: HTMLDivElement = root;
+
+let save: SaveData = {
+  version: 1,
+  best: { numberTouch: null, lightMemory: null, shapeMemory: null },
+  settings: { sound: true, vibration: true },
+};
+
+let current: Screen | null = null;
+
+/** 画面を切り替える（URL は変えない） */
+function mount(screen: Screen): void {
+  current?.scope.dispose();
+  current = screen;
+  app.replaceChildren(screen.el);
+  document.title = screen.title === APP_NAME ? APP_NAME : `${screen.title} | ${APP_NAME}`;
+  window.scrollTo(0, 0);
+  const heading = screen.el.querySelector<HTMLElement>('h1');
+  heading?.focus({ preventScroll: true });
 }
+
+/** フェーズ 1 の仮ゲーム：25 個のタップを確認するだけ */
+function dummyGame(mode: ModeId): Screen {
+  const shell = createGameShell({
+    title: modeInfo(mode).title,
+    stats: [{ key: 'taps', label: 'タップ' }],
+    onQuit: () => nav.home(),
+    onTap: (i) => {
+      console.log('tap', i + 1);
+      count++;
+      shell.setStat('taps', String(count));
+      shell.board.setCell(i, { state: 'done' });
+      shell.board.pulse(i, 'tap');
+    },
+  });
+  let count = 0;
+  for (let i = 0; i < CELL_COUNT; i++) shell.board.setCell(i, { label: String(i + 1) });
+  shell.setStat('taps', '0');
+  shell.setMessage('タップを ためしてね');
+  shell.setAction({
+    label: 'けっかへ',
+    onPress: () => nav.result({ mode: 'numberTouch', timeMs: 12345, misses: 0 }),
+  });
+  return shell;
+}
+
+const nav: Nav = {
+  home: () => mount(createHome(ctx)),
+  play: (mode) => mount(dummyGame(mode)),
+  result: (result: GameResult) => mount(createResult(ctx, result, { best: null, isNew: false })),
+  versusResult: (p1: VersusEntry, p2: VersusEntry) => mount(createVersusResult(ctx, p1, p2)),
+  settings: () => nav.home(),
+};
+
+const ctx: AppContext = {
+  nav,
+  getSave: () => save,
+  updateSave: (fn) => {
+    save = fn(save);
+  },
+};
+
+nav.home();
