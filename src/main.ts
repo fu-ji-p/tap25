@@ -7,16 +7,14 @@ import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult } from './ui/screens/result';
 import { modeInfo } from './ui/modes';
+import { createSettings } from './ui/screens/settings';
+import { applyRecord, loadSave, writeSave } from './storage';
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) throw new Error('#app がありません');
 const app: HTMLDivElement = root;
 
-let save: SaveData = {
-  version: 1,
-  best: { numberTouch: null, lightMemory: null, shapeMemory: null },
-  settings: { sound: true, vibration: true },
-};
+let save: SaveData = loadSave();
 
 let current: Screen | null = null;
 
@@ -71,9 +69,14 @@ const nav: Nav = {
       mount(dummyGame(mode));
     }
   },
-  result: (result: GameResult) => mount(createResult(ctx, result, { best: null, isNew: false })),
+  result: (result: GameResult) => {
+    const value = result.mode === 'numberTouch' ? result.timeMs : result.level;
+    const { data, isNew } = applyRecord(save, result.mode, value);
+    if (isNew) ctx.updateSave(() => data);
+    mount(createResult(ctx, result, { best: save.best[result.mode], isNew }));
+  },
   versusResult: (p1: VersusEntry, p2: VersusEntry) => mount(createVersusResult(ctx, p1, p2)),
-  settings: () => nav.home(),
+  settings: () => mount(createSettings(ctx)),
 };
 
 const ctx: AppContext = {
@@ -81,6 +84,7 @@ const ctx: AppContext = {
   getSave: () => save,
   updateSave: (fn) => {
     save = fn(save);
+    writeSave(save);
   },
 };
 
