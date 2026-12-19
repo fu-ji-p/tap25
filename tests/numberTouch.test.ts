@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { NUMBER_TOUCH_PENALTY_MS } from '../src/config';
-import { createNumberTouch, isDone, tapNumberTouch, totalTimeMs, type NumberTouchState } from '../src/core/numberTouch';
+import {
+  createNumberTouch,
+  isDone,
+  tapNumberTouch,
+  totalTimeMs,
+  versusWinner,
+  type NumberTouchState,
+} from '../src/core/numberTouch';
 import { createRng } from '../src/core/rng';
 
 const indexOf = (s: NumberTouchState, n: number) => s.layout.indexOf(n);
@@ -68,5 +75,18 @@ describe('numberTouch', () => {
   it('範囲外のマスは無視される', () => {
     const s0 = createNumberTouch(createRng(6));
     expect(tapNumberTouch(s0, 99).result).toBe('ignored');
+  });
+});
+
+describe('versusWinner', () => {
+  it('タイムが短いほうが勝ち', () => {
+    expect(versusWinner(10000, 12000)).toBe(1);
+    expect(versusWinner(15000, 9000)).toBe(2);
+  });
+
+  it('表示（0.01 秒）が同じなら引き分け', () => {
+    expect(versusWinner(12340, 12340)).toBe(0);
+    expect(versusWinner(12341, 12349)).toBe(0);
+    expect(versusWinner(12349, 12350)).toBe(1);
   });
 });

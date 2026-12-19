@@ -14,6 +14,10 @@ export type NumberTouchOutcome = { timeMs: number; misses: number };
 export function createNumberTouchGame(opts: {
   title: string;
   startLabel?: string;
+  /** スタートボタンの上に出す説明（2 人対戦の交代画面など） */
+  intro?: Node | string;
+  /** 誰の番か（2 人対戦用。メッセージに出す） */
+  who?: string;
   seed?: number;
   onQuit: () => void;
   onFinish: (outcome: NumberTouchOutcome) => void;
@@ -79,13 +83,13 @@ export function createNumberTouchGame(opts: {
     shell.setStat('next', '1');
     shell.setStat('time', formatSeconds(0));
     shell.setStat('miss', '0');
-    shell.setMessage('1から じゅんばんに タッチしてね');
-    await waitForStart(shell, opts.startLabel);
+    shell.setMessage(opts.who ? `${opts.who} の ばん` : '1から じゅんばんに タッチしてね');
+    await waitForStart(shell, opts.startLabel, opts.intro);
     await countdown(shell, COUNTDOWN_STEP_MS);
     for (let i = 0; i < CELL_COUNT; i++) {
       board.setCell(i, { label: String(state.layout[i]), state: 'idle' });
     }
-    shell.setMessage('');
+    shell.setMessage(opts.who ? `${opts.who} の ばん` : '');
     startAt = performance.now();
     playing = true;
     board.setLocked(false);

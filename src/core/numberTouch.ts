@@ -60,3 +60,14 @@ export function tapNumberTouch(
 export function totalTimeMs(state: NumberTouchState, elapsedMs: number): number {
   return Math.max(0, elapsedMs) + state.penaltyMs;
 }
+
+/**
+ * 2 人対戦の勝者。表示と同じ 0.01 秒単位で比べ、同タイムは引き分け（0）。
+ * 1 = プレイヤー1 の勝ち、2 = プレイヤー2 の勝ち
+ */
+export function versusWinner(p1TimeMs: number, p2TimeMs: number): 0 | 1 | 2 {
+  const a = Math.floor(p1TimeMs / 10);
+  const b = Math.floor(p2TimeMs / 10);
+  if (a === b) return 0;
+  return a < b ? 1 : 2;
+}

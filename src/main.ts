@@ -1,11 +1,11 @@
 import './ui/styles.css';
-import { APP_NAME, CELL_COUNT } from './config';
-import type { GameResult, ModeId, SaveData } from './types';
+import { APP_NAME } from './config';
+import type { GameResult, SaveData } from './types';
 import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
-import { createGameShell } from './ui/screens/game';
 import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
 import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
+import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult } from './ui/screens/result';
 import { modeInfo } from './ui/modes';
@@ -30,31 +30,6 @@ function mount(screen: Screen): void {
   window.scrollTo(0, 0);
   const heading = screen.el.querySelector<HTMLElement>('h1');
   heading?.focus({ preventScroll: true });
-}
-
-/** フェーズ 1 の仮ゲーム：25 個のタップを確認するだけ */
-function dummyGame(mode: ModeId): Screen {
-  const shell = createGameShell({
-    title: modeInfo(mode).title,
-    stats: [{ key: 'taps', label: 'タップ' }],
-    onQuit: () => nav.home(),
-    onTap: (i) => {
-      console.log('tap', i + 1);
-      count++;
-      shell.setStat('taps', String(count));
-      shell.board.setCell(i, { state: 'done' });
-      shell.board.pulse(i, 'tap');
-    },
-  });
-  let count = 0;
-  for (let i = 0; i < CELL_COUNT; i++) shell.board.setCell(i, { label: String(i + 1) });
-  shell.setStat('taps', '0');
-  shell.setMessage('タップを ためしてね');
-  shell.setAction({
-    label: 'けっかへ',
-    onPress: () => nav.result({ mode: 'numberTouch', timeMs: 12345, misses: 0 }),
-  });
-  return shell;
 }
 
 const nav: Nav = {
@@ -85,7 +60,7 @@ const nav: Nav = {
         }),
       );
     } else {
-      mount(dummyGame(mode));
+      startVersus({ title: modeInfo(mode).title, nav, mount });
     }
   },
   result: (result: GameResult) => {

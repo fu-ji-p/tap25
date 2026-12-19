@@ -772,6 +772,16 @@ button {
   line-height: 1.15;
 }
 
+.result-value {
+  white-space: nowrap;
+}
+
+.result-value .unit {
+  font-size: 0.42em;
+  font-weight: 800;
+  margin: 0 0.2em;
+}
+
 .result-sub {
   font-size: 1.2rem;
   font-weight: 700;
@@ -839,6 +849,11 @@ button {
 .handoff {
   font-size: 1.2rem;
   font-weight: 700;
+}
+
+.handoff-sub {
+  font-size: 0.95rem;
+  color: var(--fg-muted);
 }
 
 .handoff strong {

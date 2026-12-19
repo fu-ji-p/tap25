@@ -100,8 +100,8 @@ export function createGameShell(opts: {
   };
 }
 
-/** 「スタート」ボタンを盤面に重ねて、押されるまで待つ */
-export function waitForStart(shell: GameShell, label = 'スタート'): Promise<void> {
+/** 「スタート」ボタンを盤面に重ねて、押されるまで待つ。intro があればボタンの上に添える */
+export function waitForStart(shell: GameShell, label = 'スタート', intro?: Node | string): Promise<void> {
   return new Promise((resolve) => {
     const b = button(
       label,
@@ -111,7 +111,7 @@ export function waitForStart(shell: GameShell, label = 'スタート'): Promise<
       },
       { class: 'btn btn-primary btn-start' },
     );
-    shell.setOverlay(b);
+    shell.setOverlay(intro ? h('div', { class: 'overlay-card' }, intro, b) : b);
     b.focus({ preventScroll: true });
   });
 }

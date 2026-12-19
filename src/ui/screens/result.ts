@@ -1,3 +1,4 @@
+import { versusWinner } from '../../core/numberTouch';
 import type { GameResult } from '../../types';
 import type { AppContext, Screen, VersusEntry } from '../context';
 import { button, h } from '../dom';
@@ -16,6 +17,14 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   return mode === 'numberTouch' ? `${formatSeconds(value)} びょう` : `レベル ${value}`;
 }
 
+/** 大きな記録表示（単位は小さく、折り返さない） */
+function recordValue(mode: GameResult['mode'], value: number | null): HTMLElement {
+  if (value === null) return h('p', { class: 'result-value', text: 'ー' });
+  return mode === 'numberTouch'
+    ? h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }))
+    : h('p', { class: 'result-value' }, h('span', { class: 'unit', text: 'レベル' }), String(value));
+}
+
 function actions(ctx: AppContext, mode: Parameters<AppContext['nav']['play']>[0]): HTMLElement {
   const again = button('もういちど', () => ctx.nav.play(mode), { class: 'btn btn-primary' });
   const home = button('ホームへ', () => ctx.nav.home(), { class: 'btn btn-secondary' });
@@ -32,7 +41,7 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
     { class: `result-card${info.isNew ? ' is-new' : ''}` },
     info.isNew ? h('p', { class: 'new-record' }, h('span', { 'aria-hidden': 'true', text: '★ ' }), 'あたらしい きろく！') : null,
     h('p', { class: 'result-label', text: 'こんかいの きろく' }),
-    h('p', { class: 'result-value', text: recordText(result.mode, value) }),
+    recordValue(result.mode, value),
     result.mode === 'numberTouch' ? h('p', { class: 'result-sub', text: `ミス ${result.misses}かい` }) : null,
     h('p', { class: 'result-best' }, 'ベスト ', h('strong', { text: recordText(result.mode, info.best) })),
   );
@@ -50,10 +59,7 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
 /** 2 人対戦の比較リザルト */
 export function createVersusResult(ctx: AppContext, p1: VersusEntry, p2: VersusEntry): Screen {
   const scope = new Scope();
-  // 表示と同じ 0.01 秒単位で比べ、同タイムは引き分け
-  const c1 = Math.floor(p1.timeMs / 10);
-  const c2 = Math.floor(p2.timeMs / 10);
-  const winner: 0 | 1 | 2 = c1 === c2 ? 0 : c1 < c2 ? 1 : 2;
+  const winner = versusWinner(p1.timeMs, p2.timeMs);
 
   const card = (n: 1 | 2, e: VersusEntry) =>
     h(
@@ -61,7 +67,7 @@ export function createVersusResult(ctx: AppContext, p1: VersusEntry, p2: VersusE
       { class: `versus-card${winner === n ? ' winner' : ''}` },
       h('p', { class: 'versus-name', text: `プレイヤー${n}` }),
       winner === n ? h('p', { class: 'versus-win' }, h('span', { 'aria-hidden': 'true', text: '♛\uFE0E ' }), 'かち！') : null,
-      h('p', { class: 'result-value', text: `${formatSeconds(e.timeMs)} びょう` }),
+      recordValue('numberTouch', e.timeMs),
       h('p', { class: 'result-sub', text: `ミス ${e.misses}かい` }),
     );
 
