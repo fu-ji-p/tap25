@@ -5,6 +5,7 @@ import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
 import { createGameShell } from './ui/screens/game';
 import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
+import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult } from './ui/screens/result';
 import { modeInfo } from './ui/modes';
@@ -73,6 +74,14 @@ const nav: Nav = {
           title: modeInfo(mode).title,
           onQuit: () => nav.home(),
           onFinish: (level) => nav.result({ mode: 'lightMemory', level }),
+        }),
+      );
+    } else if (mode === 'shapeMemory') {
+      mount(
+        createShapeMemoryGame({
+          title: modeInfo(mode).title,
+          onQuit: () => nav.home(),
+          onFinish: (level) => nav.result({ mode: 'shapeMemory', level }),
         }),
       );
     } else {

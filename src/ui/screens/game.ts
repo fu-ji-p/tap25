@@ -18,6 +18,8 @@ export interface GameShell extends Screen {
   setOverlay(content: Node | null): void;
   /** 盤面の下の操作ボタン（「できた」など）。null で消す */
   setAction(action: { label: string; onPress: () => void; disabled?: boolean } | null): void;
+  /** メッセージの下に出す補足（答え合わせの凡例など）。null で消す */
+  setNote(content: Node | null): void;
   /** 一時的に浮かぶ表示（「+1.0」など） */
   floatText(text: string): void;
 }
@@ -51,8 +53,9 @@ export function createGameShell(opts: {
   const area = h('div', { class: 'board-area' }, frame);
 
   const message = h('p', { class: 'game-message', role: 'status', 'aria-live': 'polite' });
+  const noteSlot = h('div', { class: 'note-slot' });
   const actionSlot = h('div', { class: 'action-slot' });
-  const bottom = h('div', { class: 'game-bottom' }, message, actionSlot);
+  const bottom = h('div', { class: 'game-bottom' }, message, noteSlot, actionSlot);
 
   const el = h('main', { class: 'screen game' }, top, area, bottom);
 
@@ -84,6 +87,10 @@ export function createGameShell(opts: {
       const b = button(action.label, action.onPress, { class: 'btn btn-primary action' });
       b.disabled = !!action.disabled;
       actionSlot.append(b);
+    },
+    setNote(content) {
+      noteSlot.replaceChildren();
+      if (content) noteSlot.append(content);
     },
     floatText(text) {
       const f = h('span', { class: 'float-text', text });
