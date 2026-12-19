@@ -42,7 +42,7 @@ export function createHome(ctx: AppContext): Screen {
         ),
       ),
       () => ctx.nav.play(m.id),
-      { class: `mode-btn mode-${m.id}` },
+      { class: `mode-btn mode-${m.id}`, 'aria-label': [m.title, m.desc, best].filter(Boolean).join('。') },
     );
     list.append(h('li', {}, b));
   }

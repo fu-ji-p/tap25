@@ -12,6 +12,7 @@ import { modeInfo } from './ui/modes';
 import { createSettings } from './ui/screens/settings';
 import { applyRecord, loadSave, writeSave } from './storage';
 import { initFeedback } from './audio';
+import { registerSW } from 'virtual:pwa-register';
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) throw new Error('#app がありません');
@@ -84,3 +85,8 @@ const ctx: AppContext = {
 
 initFeedback(() => save.settings);
 nav.home();
+
+// オフライン用の Service Worker。新しい版があれば自動で入れ替わる
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  registerSW({ immediate: true });
+}
