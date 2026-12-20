@@ -55,10 +55,11 @@ describe('speechToKana：結果の中から 単語を拾い出す', () => {
     return candidatesFrom(alts, SURFACE, (w) => checkWord(s, w, DICT), (w) => DICT.has(w));
   };
 
-  it('「えっとうさぎ」から「うさぎ」を拾う（長い単語が先）', () => {
+  it('「えっとうさぎ」から「うさぎ」を拾う（うしろの部分だけ）', () => {
     const list = run(['えっとうさぎ'], 'う');
     expect(list[0]).toMatchObject({ word: 'うさぎ', check: { ok: true } });
-    expect(list.filter((c) => c.check.ok).map((c) => c.word)).toEqual(['うさぎ', 'うさ']);
+    // 「うさ」は とちゅうで 切った 部分なので 拾わない
+    expect(list.filter((c) => c.check.ok).map((c) => c.word)).toEqual(['うさぎ']);
   });
 
   it('漢字まじりの結果からも拾う（「えっと林檎です」→「りんご」）', () => {
@@ -77,12 +78,21 @@ describe('speechToKana：結果の中から 単語を拾い出す', () => {
     expect(list.map((c) => c.word)).toEqual(['うさぎ']);
   });
 
-  it('拾った単語が ばくだんに止まるなら、その理由を先に出す', () => {
-    // うさぎ は 0〜2（2 が ばくだん）、うさ は 0〜1
-    const list = run(['えっとうさぎ'], 'う', [2]);
-    expect(list[0]).toMatchObject({ word: 'うさ', check: { ok: true } });
-    const onlyBomb = run(['えっとうさぎだよ'], 'う', [1, 2]);
-    expect(onlyBomb[0]).toMatchObject({ word: 'うさぎ', check: { ok: false, reason: 'bomb' } });
+  it('「マントヒヒ」が 辞書になくても「マント」には しない（辞書にない、と伝える）', () => {
+    const s = createShiritori(board('ま'));
+    const dict = new Set(['まんと', 'ひひ']);
+    const list = candidatesFrom(['マントヒヒ'], SURFACE, (w) => checkWord(s, w, dict), (w) => dict.has(w));
+    expect(list.map((c) => c.word)).toEqual(['まんとひひ']);
+    expect(list[0]!.check).toMatchObject({ ok: false, reason: 'notInDict' });
+    // 前に「えっと」が ついても、とちゅうで 切った「まんと」は 拾わない
+    const withFiller = candidatesFrom(['えっとマントヒヒ'], SURFACE, (w) => checkWord(s, w, dict), (w) => dict.has(w));
+    expect(withFiller.map((c) => c.word)).not.toContain('まんと');
+  });
+
+  it('拾った単語が ばくだんに止まるなら、その理由を出す', () => {
+    // うさぎ は 0〜2（2 が ばくだん）
+    const list = run(['えっとうさぎだよ'], 'う', [2]);
+    expect(list[0]).toMatchObject({ word: 'うさぎ', check: { ok: false, reason: 'bomb' } });
   });
 
   it('辞書を渡さなければ（文字入力）拾い出しはしない', () => {
