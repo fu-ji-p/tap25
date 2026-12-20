@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -17,6 +17,7 @@ export type BestRecords = {
   slidePuzzle: number | null; // ミリ秒（2.2.0 で追加）
   stroop: number | null; // ミリ秒（2.3.0 で追加）
   mathTouch: number | null; // ミリ秒（2.4.0 で追加）
+  lightsOff: number | null; // ミリ秒（2.5.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -29,7 +30,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -57,4 +58,5 @@ export type GameResult =
   | { mode: 'concentration'; difficulty: Difficulty; turns: number; timeMs: number }
   | { mode: 'slidePuzzle'; difficulty: Difficulty; timeMs: number; moves: number }
   | { mode: 'stroop'; difficulty: Difficulty; timeMs: number; misses: number }
-  | { mode: 'mathTouch'; difficulty: Difficulty; timeMs: number; misses: number };
+  | { mode: 'mathTouch'; difficulty: Difficulty; timeMs: number; misses: number }
+  | { mode: 'lightsOff'; difficulty: Difficulty; timeMs: number; moves: number; hints: number };

@@ -23,8 +23,9 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
       const v = best.concentration;
       return v === null ? 'ベスト ー' : `ベスト ${v}かい`;
     }
-    case 'slidePuzzle': {
-      const v = best.slidePuzzle;
+    case 'slidePuzzle':
+    case 'lightsOff': {
+      const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト ${formatMinSec(v)}`;
     }
     case 'versus':

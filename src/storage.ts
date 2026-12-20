@@ -9,6 +9,7 @@ const emptyBest = (): BestRecords => ({
   slidePuzzle: null,
   stroop: null,
   mathTouch: null,
+  lightsOff: null,
 });
 
 /** 初期値 */
@@ -42,6 +43,7 @@ function parseBest(v: unknown): BestRecords {
     slidePuzzle: asRecord(b.slidePuzzle),
     stroop: asRecord(b.stroop),
     mathTouch: asRecord(b.mathTouch),
+    lightsOff: asRecord(b.lightsOff),
   };
 }
 

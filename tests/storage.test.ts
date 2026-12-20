@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -182,6 +182,16 @@ describe('records', () => {
     expect(r.data.best.easy).toEqual({ ...empty, stroop: 20000, mathTouch: 30000 });
     expect(applyRecord(r.data, 'easy', 'mathTouch', 31000).isNew).toBe(false);
     expect(applyRecord(r.data, 'easy', 'mathTouch', 29000).isNew).toBe(true);
+  });
+
+  it('ひかりけしは タイムが短いほど良い。ほかの記録は消えない', () => {
+    let d = applyRecord(defaultSave(), 'normal', 'mathTouch', 30000).data;
+    const r = applyRecord(d, 'normal', 'lightsOff', 90000);
+    expect(r.isNew).toBe(true);
+    d = r.data;
+    expect(d.best.normal).toEqual({ ...empty, mathTouch: 30000, lightsOff: 90000 });
+    expect(applyRecord(d, 'normal', 'lightsOff', 95000).isNew).toBe(false);
+    expect(applyRecord(d, 'normal', 'lightsOff', 80000).isNew).toBe(true);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

@@ -1340,3 +1340,25 @@ button {
   color: var(--fg-muted);
   white-space: pre;
 }
+
+/* ===== ひかりけし：ヒントのマス ===== */
+.cell.pulse-hint {
+  outline: 5px solid var(--focus);
+  outline-offset: 2px;
+  animation: hint-blink 0.4s ease-in-out 4 alternate;
+}
+
+@keyframes hint-blink {
+  from {
+    outline-color: var(--focus);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.pulse-hint {
+    animation: none;
+  }
+}

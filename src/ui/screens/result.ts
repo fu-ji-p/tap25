@@ -21,7 +21,7 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
   if (isTimeMiss(mode)) return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
-  if (mode === 'slidePuzzle') return formatMinSec(value);
+  if (mode === 'slidePuzzle' || mode === 'lightsOff') return formatMinSec(value);
   return `レベル ${value}`;
 }
 
@@ -35,6 +35,7 @@ export function recordOf(result: GameResult): number {
     case 'concentration':
       return result.turns;
     case 'slidePuzzle':
+    case 'lightsOff':
       return result.timeMs;
     default:
       return result.level;
@@ -45,6 +46,8 @@ function resultSub(result: GameResult): string | null {
   if ('misses' in result) return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
   if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
+  if (result.mode === 'lightsOff')
+    return `${result.moves}かい おした${result.hints > 0 ? ` ・ ヒント ${result.hints}かい` : ''}`;
   return null;
 }
 
@@ -55,7 +58,7 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
     return h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }));
   if (mode === 'concentration')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
-  if (mode === 'slidePuzzle') {
+  if (mode === 'slidePuzzle' || mode === 'lightsOff') {
     const { m, s } = minSec(value);
     return h(
       'p',

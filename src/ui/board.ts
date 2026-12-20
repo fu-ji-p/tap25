@@ -16,7 +16,7 @@ export type CellView = {
   vars?: Record<string, string>;
 };
 
-export type PulseKind = 'wrong' | 'tap';
+export type PulseKind = 'wrong' | 'tap' | 'hint';
 
 export interface Board {
   /** 盤面のルート要素 */
@@ -33,7 +33,7 @@ export interface Board {
   dispose(): void;
 }
 
-const PULSE_MS: Record<PulseKind, number> = { wrong: 420, tap: 220 };
+const PULSE_MS: Record<PulseKind, number> = { wrong: 420, tap: 220, hint: 1600 };
 
 /**
  * size×size の盤面（4×4 / 5×5 / 6×6）。タップは pointerdown で判定し、マルチタッチでも取りこぼさない。
@@ -134,7 +134,7 @@ export function createBoard(opts: {
     reset() {
       for (let i = 0; i < cellCount; i++) {
         setCell(i, { label: '', state: 'idle', pressed: null, disabled: false });
-        cells[i]?.classList.remove('pulse-wrong', 'pulse-tap');
+        cells[i]?.classList.remove('pulse-wrong', 'pulse-tap', 'pulse-hint');
         cells[i]?.removeAttribute('style');
       }
     },
@@ -144,7 +144,7 @@ export function createBoard(opts: {
       const cls = `pulse-${kind}`;
       const prev = pulseTimers.get(index);
       if (prev !== undefined) window.clearTimeout(prev);
-      btn.classList.remove('pulse-wrong', 'pulse-tap');
+      btn.classList.remove('pulse-wrong', 'pulse-tap', 'pulse-hint');
       void btn.offsetWidth; // アニメーションを最初から再生させる
       btn.classList.add(cls);
       pulseTimers.set(
