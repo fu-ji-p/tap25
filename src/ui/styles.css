@@ -1090,3 +1090,26 @@ button {
     }
   }
 }
+
+/* ===== しんけいすいじゃく ===== */
+/* 表：黄色。点灯（lit）とちがい、印や光の輪はつけず数字だけを大きく見せる */
+.cell[data-state='open'] {
+  background: var(--lit);
+  color: var(--lit-fg);
+  border-color: #fff6c9;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+/* そろった：緑。少しへこませて、まだのカードと区別する */
+.cell[data-state='paired'] {
+  background: var(--good);
+  color: var(--good-fg);
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.15);
+  transform: translateY(3px);
+  opacity: 0.85;
+}
+
+/* 使わないマス（5×5 のまん中） */
+.cell[data-state='blank'] {
+  visibility: hidden;
+}

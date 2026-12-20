@@ -5,9 +5,10 @@ import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
 import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
 import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
+import { createConcentrationGame } from './ui/modes/concentrationGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
-import { createResult, createVersusResult } from './ui/screens/result';
+import { createResult, createVersusResult, recordOf } from './ui/screens/result';
 import { titleWithDifficulty } from './ui/modes';
 import { createSettings } from './ui/screens/settings';
 import { applyRecord, loadSave, writeSave } from './storage';
@@ -67,13 +68,21 @@ const nav: Nav = {
           onFinish: (level) => nav.result({ mode: 'shapeMemory', difficulty, level }),
         }),
       );
+    } else if (mode === 'concentration') {
+      mount(
+        createConcentrationGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'concentration', difficulty, turns: o.turns, timeMs: o.timeMs }),
+        }),
+      );
     } else {
       startVersus({ title, difficulty, nav, mount });
     }
   },
   result: (result: GameResult) => {
-    const value = result.mode === 'numberTouch' ? result.timeMs : result.level;
-    const { data, isNew } = applyRecord(save, result.difficulty, result.mode, value);
+    const { data, isNew } = applyRecord(save, result.difficulty, result.mode, recordOf(result));
     if (isNew) ctx.updateSave(() => data);
     mount(createResult(ctx, result, { best: save.best[result.difficulty][result.mode], isNew }));
   },

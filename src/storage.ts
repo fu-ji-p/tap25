@@ -1,7 +1,12 @@
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, STORAGE_KEY, type Difficulty } from './config';
 import type { BestRecords, RecordMode, SaveData } from './types';
 
-const emptyBest = (): BestRecords => ({ numberTouch: null, lightMemory: null, shapeMemory: null });
+const emptyBest = (): BestRecords => ({
+  numberTouch: null,
+  lightMemory: null,
+  shapeMemory: null,
+  concentration: null,
+});
 
 /** 初期値 */
 export function defaultSave(): SaveData {
@@ -23,13 +28,14 @@ const asBool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolea
 
 const isDifficulty = (v: unknown): v is Difficulty => typeof v === 'string' && Object.hasOwn(DIFFICULTIES, v);
 
-/** 1 難易度ぶんのベスト記録を読む。おかしい項目だけ null にする */
+/** 1 難易度ぶんのベスト記録を読む。おかしい項目・ない項目（2.0 以前の concentration）だけ null にする */
 function parseBest(v: unknown): BestRecords {
   const b = isObject(v) ? v : {};
   return {
     numberTouch: asRecord(b.numberTouch),
     lightMemory: asRecord(b.lightMemory),
     shapeMemory: asRecord(b.shapeMemory),
+    concentration: asRecord(b.concentration),
   };
 }
 
@@ -98,14 +104,17 @@ export function writeSave(data: SaveData): void {
   }
 }
 
-/** 記録が良いほうか（タイムは小さいほど、レベルは大きいほど良い） */
+/** 小さいほど良い記録か（タイム・てかず）。レベルは大きいほど良い */
+export const lowerIsBetter = (mode: RecordMode): boolean => mode === 'numberTouch' || mode === 'concentration';
+
+/** 記録が良いほうか */
 export function isBetter(mode: RecordMode, value: number, best: number | null): boolean {
   if (best === null) return true;
-  return mode === 'numberTouch' ? value < best : value > best;
+  return lowerIsBetter(mode) ? value < best : value > best;
 }
 
 /**
- * 今回の記録で、その難易度のベストを更新する。レベル 0（1 問目で失敗）は記録しない。
+ * 今回の記録で、その難易度のベストを更新する。レベル 0（1 問目で失敗）・てかず 0 は記録しない。
  */
 export function applyRecord(
   data: SaveData,

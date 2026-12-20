@@ -8,6 +8,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'numberTouch', title: 'ナンバータッチ', desc: '1から{n}を じゅんばんに タッチ', icon: '123' },
   { id: 'lightMemory', title: 'ひかりきおく', desc: 'ひかった じゅんばんを おぼえよう', icon: '✦\uFE0E' },
   { id: 'shapeMemory', title: 'かたちきおく', desc: 'ひかった かたちを おぼえよう', icon: '◆\uFE0E' },
+  { id: 'concentration', title: 'しんけいすいじゃく', desc: 'おなじ かずの ペアを さがそう', icon: '♠\uFE0E' },
   { id: 'versus', title: 'ふたりで たいせん', desc: 'ナンバータッチで タイムを くらべよう', icon: '⚑\uFE0E' },
 ];
 

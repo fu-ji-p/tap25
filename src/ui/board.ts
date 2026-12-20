@@ -10,6 +10,8 @@ export type CellView = {
   ariaLabel?: string;
   /** トグル式の入力で、押された状態か（aria-pressed）。null で属性を外す */
   pressed?: boolean | null;
+  /** 押せないマスにする（5×5 のしんけいすいじゃくの まん中など） */
+  disabled?: boolean;
 };
 
 export type PulseKind = 'wrong' | 'tap';
@@ -112,6 +114,7 @@ export function createBoard(opts: {
     if (!btn || !label) return;
     if (view.label !== undefined) label.textContent = view.label;
     if (view.state !== undefined) btn.dataset.state = view.state;
+    if (view.disabled !== undefined) btn.disabled = view.disabled;
     if (view.pressed !== undefined) {
       if (view.pressed === null) btn.removeAttribute('aria-pressed');
       else btn.setAttribute('aria-pressed', String(view.pressed));
@@ -125,7 +128,7 @@ export function createBoard(opts: {
     setCell,
     reset() {
       for (let i = 0; i < cellCount; i++) {
-        setCell(i, { label: '', state: 'idle', pressed: null });
+        setCell(i, { label: '', state: 'idle', pressed: null, disabled: false });
         cells[i]?.classList.remove('pulse-wrong', 'pulse-tap');
       }
     },

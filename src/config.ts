@@ -41,3 +41,6 @@ export const LIGHT_MEMORY_TIMING = {
 /** モード C：表示時間と点灯数（レベル n で n + 2 個。上限は難易度ごと） */
 export const SHAPE_MEMORY_SHOW_MS = 1500;
 export const SHAPE_MEMORY_OFFSET = 2;
+
+/** しんけいすいじゃく：そろわなかった 2 枚を表にしておく時間（次のタップで すぐ裏返る） */
+export const CONCENTRATION_MISMATCH_MS = 1000;

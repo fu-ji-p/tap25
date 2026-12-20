@@ -15,15 +15,37 @@ export type ResultInfo = {
 
 function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
-  return mode === 'numberTouch' ? `${formatSeconds(value)} びょう` : `レベル ${value}`;
+  if (mode === 'numberTouch') return `${formatSeconds(value)} びょう`;
+  if (mode === 'concentration') return `${value} かい`;
+  return `レベル ${value}`;
+}
+
+/** 記録に使う値（タイム・てかず・レベル） */
+export function recordOf(result: GameResult): number {
+  switch (result.mode) {
+    case 'numberTouch':
+      return result.timeMs;
+    case 'concentration':
+      return result.turns;
+    default:
+      return result.level;
+  }
+}
+
+function resultSub(result: GameResult): string | null {
+  if (result.mode === 'numberTouch') return `ミス ${result.misses}かい`;
+  if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
+  return null;
 }
 
 /** 大きな記録表示（単位は小さく、折り返さない） */
 function recordValue(mode: GameResult['mode'], value: number | null): HTMLElement {
   if (value === null) return h('p', { class: 'result-value', text: 'ー' });
-  return mode === 'numberTouch'
-    ? h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }))
-    : h('p', { class: 'result-value' }, h('span', { class: 'unit', text: 'レベル' }), String(value));
+  if (mode === 'numberTouch')
+    return h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }));
+  if (mode === 'concentration')
+    return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
+  return h('p', { class: 'result-value' }, h('span', { class: 'unit', text: 'レベル' }), String(value));
 }
 
 /** 難易度の札（「かんたん 4×4」） */
@@ -41,7 +63,8 @@ function actions(ctx: AppContext, mode: Parameters<AppContext['nav']['play']>[0]
 export function createResult(ctx: AppContext, result: GameResult, info: ResultInfo): Screen {
   const scope = new Scope();
   const title = modeInfo(result.mode).title;
-  const value = result.mode === 'numberTouch' ? result.timeMs : result.level;
+  const value = recordOf(result);
+  const sub = resultSub(result);
 
   const main = h(
     'section',
@@ -49,7 +72,7 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
     info.isNew ? h('p', { class: 'new-record' }, h('span', { 'aria-hidden': 'true', text: '★ ' }), 'あたらしい きろく！') : null,
     h('p', { class: 'result-label', text: 'こんかいの きろく' }),
     recordValue(result.mode, value),
-    result.mode === 'numberTouch' ? h('p', { class: 'result-sub', text: `ミス ${result.misses}かい` }) : null,
+    sub ? h('p', { class: 'result-sub', text: sub }) : null,
     h('p', { class: 'result-best' }, 'ベスト ', h('strong', { text: recordText(result.mode, info.best) })),
   );
 

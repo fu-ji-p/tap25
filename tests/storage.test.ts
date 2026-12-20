@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,24 +36,44 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4 },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2 },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30 },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
     expect(parseSave(JSON.stringify(data))).toEqual(data);
   });
 
+  it('2.0 で保存したデータ（しんけいすいじゃく なし）は、記録をそのまま残して読める', () => {
+    const v20 = {
+      version: 2,
+      best: {
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4 },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2 },
+      },
+      settings: { sound: false, vibration: true, difficulty: 'hard' },
+    };
+    expect(parseSave(JSON.stringify(v20))).toEqual({
+      ...v20,
+      best: {
+        easy: { ...v20.best.easy, concentration: null },
+        normal: { ...v20.best.normal, concentration: null },
+        hard: { ...v20.best.hard, concentration: null },
+      },
+    });
+  });
+
   it('version 2 で一部の項目がおかしいときは、その項目だけ初期値にする', () => {
     const raw = JSON.stringify({
       version: 2,
-      best: { easy: 'x', normal: { numberTouch: 'fast', lightMemory: 5, shapeMemory: -3 } },
+      best: { easy: 'x', normal: { numberTouch: 'fast', lightMemory: 5, shapeMemory: -3, concentration: 'x' } },
       settings: { sound: 'yes', difficulty: 'impossible' },
     });
     expect(parseSave(raw)).toEqual({
       version: 2,
-      best: { easy: empty, normal: { numberTouch: null, lightMemory: 5, shapeMemory: null }, hard: empty },
+      best: { easy: empty, normal: { ...empty, lightMemory: 5 }, hard: empty },
       settings: { sound: true, vibration: true, difficulty: 'normal' },
     });
   });
@@ -76,7 +96,7 @@ describe('旧形式（version 1）からの移行', () => {
       version: 2,
       best: {
         easy: empty,
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null },
         hard: empty,
       },
       settings: { sound: false, vibration: false, difficulty: 'normal' },
@@ -91,7 +111,7 @@ describe('旧形式（version 1）からの移行', () => {
   it('version 1 の一部が壊れていても、使える記録は ふつう に残す', () => {
     const v1 = { version: 1, best: { numberTouch: 'x', lightMemory: 9 }, settings: null };
     const r = parseSave(JSON.stringify(v1));
-    expect(r.best.normal).toEqual({ numberTouch: null, lightMemory: 9, shapeMemory: null });
+    expect(r.best.normal).toEqual({ ...empty, lightMemory: 9 });
     expect(r.settings).toEqual(defaultSave().settings);
   });
 
@@ -109,6 +129,19 @@ describe('records', () => {
     expect(isBetter('lightMemory', 6, 5)).toBe(true);
     expect(isBetter('shapeMemory', 5, 5)).toBe(false);
     expect(isBetter('lightMemory', 1, null)).toBe(true);
+  });
+
+  it('しんけいすいじゃくは てかずが少ないほど良い', () => {
+    expect(isBetter('concentration', 10, 12)).toBe(true);
+    expect(isBetter('concentration', 12, 12)).toBe(false);
+    expect(isBetter('concentration', 14, 12)).toBe(false);
+    const r = applyRecord(defaultSave(), 'easy', 'concentration', 13);
+    expect(r.isNew).toBe(true);
+    expect(r.data.best.easy.concentration).toBe(13);
+    expect(r.data.best.normal.concentration).toBeNull();
+    expect(applyRecord(r.data, 'easy', 'concentration', 15).isNew).toBe(false);
+    expect(applyRecord(r.data, 'easy', 'concentration', 9).data.best.easy.concentration).toBe(9);
+    expect(applyRecord(defaultSave(), 'easy', 'concentration', 0).isNew).toBe(false);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

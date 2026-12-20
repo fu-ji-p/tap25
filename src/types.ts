@@ -3,16 +3,17 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
   numberTouch: number | null; // ミリ秒
   lightMemory: number | null; // レベル
   shapeMemory: number | null; // レベル
+  concentration: number | null; // てかず（2.1.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -25,7 +26,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: BestRecords;
+  best: Omit<BestRecords, 'concentration'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -37,10 +38,14 @@ export type CellState =
   | 'correct' // 正解（緑）
   | 'wrong' // 不正解（赤）
   | 'missed' // 答え合わせ：押し忘れ
-  | 'extra'; // 答え合わせ：よけいに押した
+  | 'extra' // 答え合わせ：よけいに押した
+  | 'open' // しんけいすいじゃく：表
+  | 'paired' // しんけいすいじゃく：そろった
+  | 'blank'; // 使わないマス（5×5 のしんけいすいじゃくの まん中）
 
 /** 1 回のプレイ結果 */
 export type GameResult =
   | { mode: 'numberTouch'; difficulty: Difficulty; timeMs: number; misses: number }
   | { mode: 'lightMemory'; difficulty: Difficulty; level: number }
-  | { mode: 'shapeMemory'; difficulty: Difficulty; level: number };
+  | { mode: 'shapeMemory'; difficulty: Difficulty; level: number }
+  | { mode: 'concentration'; difficulty: Difficulty; turns: number; timeMs: number };

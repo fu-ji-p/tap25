@@ -17,6 +17,10 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
       const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト レベル ${v}`;
     }
+    case 'concentration': {
+      const v = best.concentration;
+      return v === null ? 'ベスト ー' : `ベスト ${v}かい`;
+    }
     case 'versus':
       return null;
   }
