@@ -8,3 +8,6 @@ coverage/
 
 # 作業用の追加仕様書（Claude Code への指示書）は公開しない
 ADD_*.md
+
+# ばくだんしりとり辞書の元データ（SudachiDict）はリポジトリに入れない
+scripts/raw/
