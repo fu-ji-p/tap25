@@ -17,6 +17,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'mathTouch', title: 'けいさんタッチ', desc: 'しきの こたえを さがして タッチ', icon: '＋' },
   { id: 'oddKanji', title: 'まちがいさがし', desc: 'ひとつだけ ちがう かんじを さがそう', icon: '漢' },
   { id: 'bombShiritori', title: 'ばくだんしりとり', desc: 'こえで しりとり。ゴールに ぴったり', icon: '💣' },
+  { id: 'oneStroke', title: 'いっぴつがき', desc: 'ぜんぶの マスを 1かいずつ とおろう', icon: '✎\uFE0E' },
   { id: 'lightsOff', title: 'ひかりけし', desc: 'おすと まわりも かわる。ぜんぶ けそう', icon: '◐\uFE0E' },
   { id: 'versus', title: 'ふたりで たいせん', desc: 'ナンバータッチで タイムを くらべよう', icon: '⚑\uFE0E' },
 ];

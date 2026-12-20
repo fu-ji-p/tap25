@@ -15,6 +15,7 @@ const emptyBest = (): BestRecords => ({
   whack: null,
   bombShiritori: null,
   spotChange: null,
+  oneStroke: null,
 });
 
 /** 初期値 */
@@ -54,6 +55,7 @@ function parseBest(v: unknown): BestRecords {
     whack: asRecord(b.whack),
     bombShiritori: asRecord(b.bombShiritori),
     spotChange: asRecord(b.spotChange),
+    oneStroke: asRecord(b.oneStroke),
   };
 }
 
@@ -188,6 +190,7 @@ const RESUME_MODES: readonly ModeId[] = [
   'whack',
   'bombShiritori',
   'spotChange',
+  'oneStroke',
 ];
 
 /** 文字列から 途中の ゲームを読む。形が おかしい・古すぎる（RESUME_MAX_AGE_MS より前）なら null */

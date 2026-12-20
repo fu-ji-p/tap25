@@ -22,7 +22,7 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   if (isTimeMiss(mode)) return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
   if (mode === 'whack') return `${value} てん`;
-  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'bombShiritori') return formatMinSec(value);
+  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'oneStroke' || mode === 'bombShiritori') return formatMinSec(value);
   return `レベル ${value}`;
 }
 
@@ -38,6 +38,7 @@ export function recordOf(result: GameResult): number {
       return result.turns;
     case 'slidePuzzle':
     case 'lightsOff':
+    case 'oneStroke':
       return result.timeMs;
     case 'whack':
       return result.score;
@@ -52,6 +53,7 @@ function resultSub(result: GameResult): string | null {
   if ('misses' in result) return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
   if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
+  if (result.mode === 'oneStroke') return `もどした ${result.undos}かい`;
   if (result.mode === 'bombShiritori') return `かきなおし ${result.rewrites}かい`;
   if (result.mode === 'whack') {
     const speed = result.avgMs === null ? '' : ` ・ はやさ ${formatSeconds(result.avgMs)}びょう`;
@@ -81,7 +83,7 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
   if (mode === 'whack')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'てん' }));
-  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'bombShiritori') {
+  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'oneStroke' || mode === 'bombShiritori') {
     const { m, s } = minSec(value);
     return h(
       'p',

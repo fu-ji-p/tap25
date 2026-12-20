@@ -12,6 +12,7 @@ import { createSlidePuzzleGame } from './ui/modes/slidePuzzleGame';
 import { createStroopGame } from './ui/modes/stroopGame';
 import { createMathTouchGame } from './ui/modes/mathTouchGame';
 import { createLightsOffGame } from './ui/modes/lightsOffGame';
+import { createOneStrokeGame } from './ui/modes/oneStrokeGame';
 import { createOddKanjiGame } from './ui/modes/oddKanjiGame';
 import { createWhackGame } from './ui/modes/whackGame';
 import { createBombShiritoriGame } from './ui/modes/bombShiritoriGame';
@@ -157,6 +158,17 @@ const nav: Nav = {
           resume,
           onQuit: () => nav.home(),
           onFinish: (o) => nav.result({ mode: 'mathTouch', difficulty, ...o }),
+        }),
+        game,
+      );
+    } else if (mode === 'oneStroke') {
+      mount(
+        createOneStrokeGame({
+          title,
+          difficulty,
+          resume,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'oneStroke', difficulty, ...o }),
         }),
         game,
       );
