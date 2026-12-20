@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // viewport-fit=cover（画面のふちまで描く）は iPhone / iPad だけで使う。
+      // Android の一部の機種では、これがあると画面の下がナビゲーションバーの下に潜って見えなくなるため外す。
+      (function () {
+        var ua = navigator.userAgent;
+        var ios =
+          !/Android/i.test(ua) &&
+          (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+        if (!ios) {
+          var m = document.querySelector('meta[name="viewport"]');
+          if (m) m.setAttribute('content', 'width=device-width, initial-scale=1');
+        }
+      })();
+    </script>
     <meta name="description" content="5×5 の ボタンを タッチして あそぶ のうトレ ゲーム" />
     <meta name="theme-color" content="#eef2f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a1324" media="(prefers-color-scheme: dark)" />

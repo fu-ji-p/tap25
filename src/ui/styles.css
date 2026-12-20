@@ -80,7 +80,11 @@ body {
 }
 
 #app {
-  height: 100dvh;
+  /*
+   * 100dvh は一部の Android でナビゲーションバーの分まで高くなり、下がはみ出すことがある。
+   * html・body の 100%（実際に見えている高さ）に合わせる。
+   */
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
