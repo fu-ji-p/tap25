@@ -6,11 +6,12 @@ export const APP_NAME = 'タップ25';
  * いろよみで使う色の数（STROOP_COLORS の先頭から）、けいさんタッチで出す計算の種類、
  * ひかりけしの問題を作るときに押すマスの数、もぐらたたきで 1 ぴきが出ている時間（ミリ秒、はじめ）、
  * ばくだんしりとりの ばくだんの数と制限時間（ミリ秒）
+ * どこがかわった？の さいしょの もようの数（spotStart。上限は shapeMaxLit と おなじ）と もようの種類（spotKinds）
  */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100, shiritoriBombs: 2, shiritoriTimeMs: 180_000 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950, shiritoriBombs: 4, shiritoriTimeMs: 240_000 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800, shiritoriBombs: 6, shiritoriTimeMs: 300_000 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100, shiritoriBombs: 2, shiritoriTimeMs: 180_000, spotStart: 3, spotKinds: 3 },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950, shiritoriBombs: 4, shiritoriTimeMs: 240_000, spotStart: 4, spotKinds: 4 },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800, shiritoriBombs: 6, shiritoriTimeMs: 300_000, spotStart: 5, spotKinds: 5 },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;
@@ -49,6 +50,12 @@ export const LIGHT_MEMORY_TIMING = {
 
 /** モード C：表示時間と点灯数（レベル n で n + 2 個。上限は難易度ごと） */
 export const SHAPE_MEMORY_SHOW_MS = 1500;
+
+/** どこがかわった？：もようを 見せる時間 = BASE + もよう 1 こあたり PER（ミリ秒） */
+export const SPOT_SHOW_BASE_MS = 1200;
+export const SPOT_SHOW_PER_PIECE_MS = 200;
+/** どこがかわった？：もようを 消して 何も ない 盤面を 見せる時間（ここで 消さないと 動きで すぐ分かってしまう） */
+export const SPOT_BLANK_MS = 700;
 export const SHAPE_MEMORY_OFFSET = 2;
 
 /** しんけいすいじゃく：そろわなかった 2 枚を表にしておく時間（次のタップで すぐ裏返る） */

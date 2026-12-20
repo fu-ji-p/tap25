@@ -9,6 +9,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'lightMemory', title: 'ひかりきおく', desc: 'ひかった じゅんばんを おぼえよう', icon: '✦\uFE0E' },
   { id: 'reverseMemory', title: 'ぎゃくじゅん きおく', desc: 'ひかった じゅんばんの ぎゃくに タッチ', icon: '↺\uFE0E' },
   { id: 'shapeMemory', title: 'かたちきおく', desc: 'ひかった かたちを おぼえよう', icon: '◆\uFE0E' },
+  { id: 'spotChange', title: 'どこがかわった？', desc: 'もようを おぼえて、かわった マスを さがそう', icon: '◇\uFE0E' },
   { id: 'concentration', title: 'しんけいすいじゃく', desc: 'おなじ かずの ペアを さがそう', icon: '♠\uFE0E' },
   { id: 'slidePuzzle', title: 'スライドパズル', desc: 'タイルを うごかして えを かんせい', icon: '▦\uFE0E' },
   { id: 'stroop', title: 'いろよみ', desc: 'もじの「いろ」の マスを タッチ', icon: 'あ' },

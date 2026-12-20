@@ -9,7 +9,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null, spotChange: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -37,9 +37,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000, whack: 20, bombShiritori: 150000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null, whack: null, bombShiritori: null },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000, whack: 20, bombShiritori: 150000, spotChange: 6 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null, spotChange: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null, whack: null, bombShiritori: null, spotChange: null },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };

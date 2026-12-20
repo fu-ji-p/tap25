@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -22,6 +22,7 @@ export type BestRecords = {
   oddKanji: number | null; // ミリ秒（2.7.0 で追加）
   whack: number | null; // とくてん（2.8.0 で追加）
   bombShiritori: number | null; // ミリ秒（2.9.0 で追加。ひとりで クリアしたときだけ）
+  spotChange: number | null; // レベル（2.11.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -34,7 +35,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -62,7 +63,11 @@ export type CellState =
   | 'word-joint'
   | 'preview' // ばくだんしりとり：置く前の見本
   | 'preview-end' // ばくだんしりとり：見本の最後の文字
-  | 'preview-bad'; // ばくだんしりとり：置けない見本（ばくだん・ゴール越え）
+  | 'preview-bad' // ばくだんしりとり：置けない見本（ばくだん・ゴール越え）
+  | 'piece' // どこがかわった？：もようの マス（色は --piece）
+  | 'piece-correct' // どこがかわった？：あたり
+  | 'piece-missed' // どこがかわった？：かわった マス（こたえ）
+  | 'piece-wrong'; // どこがかわった？：まちがえて おした マス
 
 /** 1 回のプレイ結果 */
 export type GameResult =
@@ -75,6 +80,7 @@ export type GameResult =
   | { mode: 'mathTouch'; difficulty: Difficulty; timeMs: number; misses: number }
   | { mode: 'lightsOff'; difficulty: Difficulty; timeMs: number; moves: number; hints: number }
   | { mode: 'reverseMemory'; difficulty: Difficulty; level: number }
+  | { mode: 'spotChange'; difficulty: Difficulty; level: number }
   | { mode: 'oddKanji'; difficulty: Difficulty; timeMs: number; misses: number }
   | {
       mode: 'whack';

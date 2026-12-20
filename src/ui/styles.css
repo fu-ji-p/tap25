@@ -1999,3 +1999,44 @@ button {
 .pause-card .btn {
   width: 100%;
 }
+
+/* どこがかわった？：もようの マス（明るい 無地に 色つきの かたち） */
+.cell[data-state^='piece'] {
+  background: #f7f3e8;
+  color: var(--piece, transparent);
+  border-color: #d9d1bc;
+  box-shadow: 0 4px 0 #b9ae93;
+  /* もようは 数字より 大きめに */
+  font-size: min(calc(60cqmin / var(--size)), 78px);
+  font-weight: 400;
+}
+
+.cell[data-state='piece-correct'] {
+  border: 4px solid var(--good);
+}
+
+.cell[data-state='piece-correct'] .cell-mark::after {
+  content: '○';
+  color: var(--good);
+  font-size: 1.1em;
+}
+
+.cell[data-state^='piece'] .cell-label {
+  opacity: var(--piece-opacity, 1);
+}
+
+/* こたえ：黄の 点線わく（もようは そのまま 見せる。きえた もようは うすく） */
+.cell[data-state='piece-missed'] {
+  border: 4px dashed var(--lit);
+  background: #fff7d1;
+}
+
+.cell[data-state='piece-wrong'] {
+  border: 4px solid var(--bad);
+}
+
+.cell[data-state='piece-wrong'] .cell-mark::after {
+  content: '✕';
+  color: var(--bad);
+  font-size: 1em;
+}

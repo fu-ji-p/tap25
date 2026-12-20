@@ -14,6 +14,7 @@ const emptyBest = (): BestRecords => ({
   oddKanji: null,
   whack: null,
   bombShiritori: null,
+  spotChange: null,
 });
 
 /** 初期値 */
@@ -52,6 +53,7 @@ function parseBest(v: unknown): BestRecords {
     oddKanji: asRecord(b.oddKanji),
     whack: asRecord(b.whack),
     bombShiritori: asRecord(b.bombShiritori),
+    spotChange: asRecord(b.spotChange),
   };
 }
 
@@ -121,7 +123,7 @@ export function writeSave(data: SaveData): void {
 }
 
 /** 大きいほど良い記録のモード（レベル・とくてん） */
-const LEVEL_MODES: readonly RecordMode[] = ['lightMemory', 'shapeMemory', 'reverseMemory', 'whack'];
+const LEVEL_MODES: readonly RecordMode[] = ['lightMemory', 'shapeMemory', 'reverseMemory', 'whack', 'spotChange'];
 
 /** 小さいほど良い記録か（タイム・てかず）。レベルは大きいほど良い */
 export const lowerIsBetter = (mode: RecordMode): boolean => !LEVEL_MODES.includes(mode);
@@ -185,6 +187,7 @@ const RESUME_MODES: readonly ModeId[] = [
   'oddKanji',
   'whack',
   'bombShiritori',
+  'spotChange',
 ];
 
 /** 文字列から 途中の ゲームを読む。形が おかしい・古すぎる（RESUME_MAX_AGE_MS より前）なら null */

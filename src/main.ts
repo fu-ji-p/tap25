@@ -6,6 +6,7 @@ import type { AppContext, Nav, Screen, VersusEntry } from './ui/context';
 import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
 import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
+import { createSpotChangeGame } from './ui/modes/spotChangeGame';
 import { createConcentrationGame } from './ui/modes/concentrationGame';
 import { createSlidePuzzleGame } from './ui/modes/slidePuzzleGame';
 import { createStroopGame } from './ui/modes/stroopGame';
@@ -101,6 +102,17 @@ const nav: Nav = {
           resume,
           onQuit: () => nav.home(),
           onFinish: (level) => nav.result({ mode: 'shapeMemory', difficulty, level }),
+        }),
+        game,
+      );
+    } else if (mode === 'spotChange') {
+      mount(
+        createSpotChangeGame({
+          title,
+          difficulty,
+          resume,
+          onQuit: () => nav.home(),
+          onFinish: (level) => nav.result({ mode: 'spotChange', difficulty, level }),
         }),
         game,
       );
