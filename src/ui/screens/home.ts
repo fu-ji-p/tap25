@@ -15,7 +15,8 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
       return v === null ? 'ベスト ー' : `ベスト ${formatSeconds(v)}びょう`;
     }
     case 'lightMemory':
-    case 'shapeMemory': {
+    case 'shapeMemory':
+    case 'reverseMemory': {
       const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト レベル ${v}`;
     }

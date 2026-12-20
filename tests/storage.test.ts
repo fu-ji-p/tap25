@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9 },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -192,6 +192,19 @@ describe('records', () => {
     expect(d.best.normal).toEqual({ ...empty, mathTouch: 30000, lightsOff: 90000 });
     expect(applyRecord(d, 'normal', 'lightsOff', 95000).isNew).toBe(false);
     expect(applyRecord(d, 'normal', 'lightsOff', 80000).isNew).toBe(true);
+  });
+
+  it('ぎゃくじゅん きおくは レベルが大きいほど良い。レベル 0 は記録しない', () => {
+    expect(isBetter('reverseMemory', 5, 4)).toBe(true);
+    expect(isBetter('reverseMemory', 4, 5)).toBe(false);
+    const r = applyRecord(defaultSave(), 'easy', 'reverseMemory', 4);
+    expect(r.isNew).toBe(true);
+    expect(r.data.best.easy).toEqual({ ...empty, reverseMemory: 4 });
+    expect(applyRecord(r.data, 'easy', 'reverseMemory', 3).isNew).toBe(false);
+    expect(applyRecord(r.data, 'easy', 'reverseMemory', 6).isNew).toBe(true);
+    expect(applyRecord(defaultSave(), 'easy', 'reverseMemory', 0).isNew).toBe(false);
+    // ひかりきおくの記録とは別
+    expect(r.data.best.easy.lightMemory).toBeNull();
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

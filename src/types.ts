@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -18,6 +18,7 @@ export type BestRecords = {
   stroop: number | null; // ミリ秒（2.3.0 で追加）
   mathTouch: number | null; // ミリ秒（2.4.0 で追加）
   lightsOff: number | null; // ミリ秒（2.5.0 で追加）
+  reverseMemory: number | null; // レベル（2.6.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -30,7 +31,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -59,4 +60,5 @@ export type GameResult =
   | { mode: 'slidePuzzle'; difficulty: Difficulty; timeMs: number; moves: number }
   | { mode: 'stroop'; difficulty: Difficulty; timeMs: number; misses: number }
   | { mode: 'mathTouch'; difficulty: Difficulty; timeMs: number; misses: number }
-  | { mode: 'lightsOff'; difficulty: Difficulty; timeMs: number; moves: number; hints: number };
+  | { mode: 'lightsOff'; difficulty: Difficulty; timeMs: number; moves: number; hints: number }
+  | { mode: 'reverseMemory'; difficulty: Difficulty; level: number };

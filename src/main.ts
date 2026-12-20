@@ -54,13 +54,14 @@ const nav: Nav = {
           onFinish: (o) => nav.result({ mode: 'numberTouch', difficulty, timeMs: o.timeMs, misses: o.misses }),
         }),
       );
-    } else if (mode === 'lightMemory') {
+    } else if (mode === 'lightMemory' || mode === 'reverseMemory') {
       mount(
         createLightMemoryGame({
           title,
           difficulty,
+          reverse: mode === 'reverseMemory',
           onQuit: () => nav.home(),
-          onFinish: (level) => nav.result({ mode: 'lightMemory', difficulty, level }),
+          onFinish: (level) => nav.result({ mode, difficulty, level }),
         }),
       );
     } else if (mode === 'shapeMemory') {

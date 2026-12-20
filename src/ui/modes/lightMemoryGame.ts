@@ -1,6 +1,7 @@
 import { feedback } from '../../audio';
 import { DIFFICULTIES, cellCountOf, type Difficulty } from '../../config';
 import {
+  answerOrder,
   createLightMemory,
   lastClearedLevel,
   level,
@@ -11,18 +12,22 @@ import {
   type LightMemoryState,
 } from '../../core/lightMemory';
 import { createRng, randomSeed } from '../../core/rng';
+import { h } from '../dom';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
 
-/** モード B（ひかりきおく） */
+/** モード B（ひかりきおく）。reverse なら「ぎゃくじゅん きおく」（光った順番の逆にタッチ） */
 export function createLightMemoryGame(opts: {
   title: string;
   difficulty: Difficulty;
+  /** 逆の順番で答える */
+  reverse?: boolean;
   seed?: number;
   onQuit: () => void;
   onFinish: (level: number) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
-  let state: LightMemoryState = createLightMemory(rng, cellCountOf(opts.difficulty));
+  const reverse = opts.reverse === true;
+  let state: LightMemoryState = createLightMemory(rng, cellCountOf(opts.difficulty), reverse);
   let resolveInput: ((r: 'clear' | 'wrong') => void) | null = null;
   const flashTimers = new Map<number, number>();
 
@@ -103,8 +108,18 @@ export function createLightMemoryGame(opts: {
     board.setLocked(true);
     shell.setStat('level', '1');
     shell.setStat('left', '—');
-    shell.setMessage('ひかる じゅんばんを おぼえてね');
-    await waitForStart(shell);
+    shell.setMessage(reverse ? 'ぎゃくの じゅんばんで こたえてね' : 'ひかる じゅんばんを おぼえてね');
+    const intro = reverse
+      ? h(
+          'div',
+          { class: 'stroop-intro' },
+          h('p', { text: 'ひかった じゅんばんを おぼえて' }),
+          h('p', {}, h('strong', { text: 'さいごに ひかった マス' }), 'から'),
+          h('p', {}, h('strong', { text: 'ぎゃくの じゅんばん' }), 'に タッチ'),
+          h('p', { class: 'math-kinds', text: 'れい：A→B→C と ひかったら C→B→A' }),
+        )
+      : undefined;
+    await waitForStart(shell, 'スタート', intro);
 
     for (;;) {
       const lv = level(state);
@@ -117,7 +132,7 @@ export function createLightMemoryGame(opts: {
 
       state = startInput(state);
       shell.setStat('left', String(state.sequence.length));
-      shell.setMessage('どうぞ', 'good');
+      shell.setMessage(reverse ? 'ぎゃくから どうぞ' : 'どうぞ', 'good');
       const outcome = await new Promise<'clear' | 'wrong'>((resolve) => {
         resolveInput = resolve;
         board.setLocked(false);
@@ -132,11 +147,11 @@ export function createLightMemoryGame(opts: {
         continue;
       }
 
-      // ゲームオーバー：正しい並びをもう一度見せてからリザルトへ
+      // ゲームオーバー：正しい答えの順番をもう一度見せてからリザルトへ（逆順モードは逆順で）
       const record = lastClearedLevel(state);
       shell.setMessage('ざんねん！ こたえは こうだよ', 'bad');
       await scope.wait(1000);
-      await playSequence(state.sequence, lv);
+      await playSequence(answerOrder(state), lv);
       await scope.wait(500);
       opts.onFinish(record);
       return;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answerOrder,
   createLightMemory,
   lastClearedLevel,
   level,
@@ -119,5 +120,52 @@ describe('lightMemory', () => {
       return s.sequence;
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('ぎゃくじゅん きおく（reverse）', () => {
+  /** 逆の順にすべて入力する */
+  function solveReverse(s: LightMemoryState): LightMemoryState {
+    let st = startInput(s);
+    for (const i of [...st.sequence].reverse()) st = tapLightMemory(st, i).state;
+    return st;
+  }
+
+  it('逆の順番で入力すると成功し、レベルが上がっていく', () => {
+    const rng = createRng(21);
+    let s = createLightMemory(rng, 25, true);
+    expect(s.reverse).toBe(true);
+    for (let lv = 1; lv <= 8; lv++) {
+      expect(level(s)).toBe(lv);
+      s = solveReverse(s);
+      expect(s.phase).toBe('success');
+      expect(lastClearedLevel(s)).toBe(lv);
+      s = nextLevel(s, rng);
+      expect(s.reverse).toBe(true);
+    }
+  });
+
+  it('光った順番どおりに押すとまちがい（ちがうマスの並びのとき）', () => {
+    const rng = createRng(4);
+    let s = createLightMemory(rng, 36, true);
+    s = nextLevel(solveReverse(s), rng);
+    // 2 個の並びで、1 個目と 2 個目がちがうマスになるまで進める
+    while (s.sequence[0] === s.sequence[s.sequence.length - 1]) s = nextLevel(solveReverse(s), rng);
+    const st = startInput(s);
+    const r = tapLightMemory(st, st.sequence[0]!);
+    expect(r.result).toBe('wrong');
+    expect(lastClearedLevel(r.state)).toBe(st.sequence.length - 1);
+  });
+
+  it('answerOrder：ふつうは光った順、reverse は逆順', () => {
+    const base = { cellCount: 25, sequence: [3, 9, 14], inputIndex: 0, phase: 'input' as const };
+    expect(answerOrder({ ...base, reverse: false })).toEqual([3, 9, 14]);
+    expect(answerOrder({ ...base, reverse: true })).toEqual([14, 9, 3]);
+  });
+
+  it('ふつうの ひかりきおくは今までどおり（reverse は false）', () => {
+    const s = createLightMemory(createRng(1), 25);
+    expect(s.reverse).toBe(false);
+    expect(solve(s).phase).toBe('success');
   });
 });

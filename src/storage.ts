@@ -10,6 +10,7 @@ const emptyBest = (): BestRecords => ({
   stroop: null,
   mathTouch: null,
   lightsOff: null,
+  reverseMemory: null,
 });
 
 /** 初期値 */
@@ -44,6 +45,7 @@ function parseBest(v: unknown): BestRecords {
     stroop: asRecord(b.stroop),
     mathTouch: asRecord(b.mathTouch),
     lightsOff: asRecord(b.lightsOff),
+    reverseMemory: asRecord(b.reverseMemory),
   };
 }
 
@@ -112,8 +114,11 @@ export function writeSave(data: SaveData): void {
   }
 }
 
+/** レベルで記録するモード（大きいほど良い） */
+const LEVEL_MODES: readonly RecordMode[] = ['lightMemory', 'shapeMemory', 'reverseMemory'];
+
 /** 小さいほど良い記録か（タイム・てかず）。レベルは大きいほど良い */
-export const lowerIsBetter = (mode: RecordMode): boolean => mode !== 'lightMemory' && mode !== 'shapeMemory';
+export const lowerIsBetter = (mode: RecordMode): boolean => !LEVEL_MODES.includes(mode);
 
 /** 記録が良いほうか */
 export function isBetter(mode: RecordMode, value: number, best: number | null): boolean {

@@ -12,13 +12,20 @@ export type LightMemoryState = {
   /** 次に入力すべき位置 */
   readonly inputIndex: number;
   readonly phase: LightMemoryPhase;
+  /** true なら光った順番の逆にタッチする（ぎゃくじゅん きおく） */
+  readonly reverse: boolean;
 };
 
 export type LightMemoryTapResult = 'correct' | 'levelClear' | 'wrong' | 'ignored';
 
-/** レベル 1（1 個）で始める */
-export function createLightMemory(rng: Rng, cellCount: number): LightMemoryState {
-  return { cellCount, sequence: [randInt(rng, cellCount)], inputIndex: 0, phase: 'showing' };
+/** レベル 1（1 個）で始める。reverse なら逆の順番で答える */
+export function createLightMemory(rng: Rng, cellCount: number, reverse = false): LightMemoryState {
+  return { cellCount, sequence: [randInt(rng, cellCount)], inputIndex: 0, phase: 'showing', reverse };
+}
+
+/** 答える順番（ふつうは光った順、reverse なら逆順） */
+export function answerOrder(state: LightMemoryState): number[] {
+  return state.reverse ? [...state.sequence].reverse() : [...state.sequence];
 }
 
 export function level(state: LightMemoryState): number {
@@ -36,7 +43,10 @@ export function tapLightMemory(
   index: number,
 ): { state: LightMemoryState; result: LightMemoryTapResult } {
   if (state.phase !== 'input') return { state, result: 'ignored' };
-  if (index !== state.sequence[state.inputIndex]) {
+  const expected = state.reverse
+    ? state.sequence[state.sequence.length - 1 - state.inputIndex]
+    : state.sequence[state.inputIndex];
+  if (index !== expected) {
     return { state: { ...state, phase: 'over' }, result: 'wrong' };
   }
   const inputIndex = state.inputIndex + 1;
