@@ -7,12 +7,13 @@ export const APP_NAME = 'タップ25';
  * ひかりけしの問題を作るときに押すマスの数、もぐらたたきで 1 ぴきが出ている時間（ミリ秒、はじめ）、
  * ばくだんしりとりの ばくだんの数と制限時間（ミリ秒）
  * いっぴつがきの かべの数（strokeWalls）
+ * ミニすうどくの はじめから 入っている 数字の数（sudokuGivens。答えが 1 つに 決まらないときは もっと 多くなる）
  * どこがかわった？の さいしょの もようの数（spotStart。上限は shapeMaxLit と おなじ）と もようの種類（spotKinds）
  */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100, shiritoriBombs: 2, shiritoriTimeMs: 180_000, spotStart: 3, spotKinds: 3, strokeWalls: 2 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950, shiritoriBombs: 4, shiritoriTimeMs: 240_000, spotStart: 4, spotKinds: 4, strokeWalls: 3 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800, shiritoriBombs: 6, shiritoriTimeMs: 300_000, spotStart: 5, spotKinds: 5, strokeWalls: 4 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100, shiritoriBombs: 2, shiritoriTimeMs: 180_000, spotStart: 3, spotKinds: 3, strokeWalls: 2, sudokuGivens: 6 },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950, shiritoriBombs: 4, shiritoriTimeMs: 240_000, spotStart: 4, spotKinds: 4, strokeWalls: 3, sudokuGivens: 10 },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800, shiritoriBombs: 6, shiritoriTimeMs: 300_000, spotStart: 5, spotKinds: 5, strokeWalls: 4, sudokuGivens: 15 },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;

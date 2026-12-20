@@ -33,6 +33,7 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
     case 'slidePuzzle':
     case 'lightsOff':
     case 'oneStroke':
+    case 'sudoku':
     case 'bombShiritori': {
       const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト ${formatMinSec(v)}`;

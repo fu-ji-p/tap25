@@ -18,6 +18,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'oddKanji', title: 'まちがいさがし', desc: 'ひとつだけ ちがう かんじを さがそう', icon: '漢' },
   { id: 'bombShiritori', title: 'ばくだんしりとり', desc: 'こえで しりとり。ゴールに ぴったり', icon: '💣' },
   { id: 'oneStroke', title: 'いっぴつがき', desc: 'ぜんぶの マスを 1かいずつ とおろう', icon: '✎\uFE0E' },
+  { id: 'sudoku', title: 'ミニすうどく', desc: 'たて・よこ・かこみに おなじ すうじは 1つ', icon: '数' },
   { id: 'lightsOff', title: 'ひかりけし', desc: 'おすと まわりも かわる。ぜんぶ けそう', icon: '◐\uFE0E' },
   { id: 'versus', title: 'ふたりで たいせん', desc: 'ナンバータッチで タイムを くらべよう', icon: '⚑\uFE0E' },
 ];

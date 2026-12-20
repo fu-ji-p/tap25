@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke' | 'sudoku' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke' | 'sudoku';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -24,6 +24,7 @@ export type BestRecords = {
   bombShiritori: number | null; // ミリ秒（2.9.0 で追加。ひとりで クリアしたときだけ）
   spotChange: number | null; // レベル（2.11.0 で追加）
   oneStroke: number | null; // ミリ秒（2.12.0 で追加）
+  sudoku: number | null; // ミリ秒（2.13.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -36,7 +37,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'spotChange' | 'oneStroke' | 'sudoku'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -71,7 +72,12 @@ export type CellState =
   | 'piece-wrong' // どこがかわった？：まちがえて おした マス
   | 'wall' // いっぴつがき：かべ（通れない）
   | 'trail' // いっぴつがき：通った マス
-  | 'trail-head'; // いっぴつがき：いまいる マス
+  | 'trail-head' // いっぴつがき：いまいる マス
+  | 'sd-given' // ミニすうどく：はじめからの すうじ（色は --region、えらんだ わくは --sel）
+  | 'sd-given-bad'
+  | 'sd-entry' // ミニすうどく：いれた すうじ
+  | 'sd-entry-bad'
+  | 'sd-empty'; // ミニすうどく：あきマス
 
 /** 1 回のプレイ結果 */
 export type GameResult =
@@ -86,6 +92,7 @@ export type GameResult =
   | { mode: 'reverseMemory'; difficulty: Difficulty; level: number }
   | { mode: 'spotChange'; difficulty: Difficulty; level: number }
   | { mode: 'oneStroke'; difficulty: Difficulty; timeMs: number; undos: number }
+  | { mode: 'sudoku'; difficulty: Difficulty; timeMs: number; rewrites: number }
   | { mode: 'oddKanji'; difficulty: Difficulty; timeMs: number; misses: number }
   | {
       mode: 'whack';
