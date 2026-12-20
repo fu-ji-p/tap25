@@ -5,6 +5,21 @@ import { createRng, randomSeed } from '../../core/rng';
 import { h } from '../dom';
 import { formatSeconds } from '../modes';
 import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isElapsed, isObj } from '../resume';
+
+type Snapshot = { state: OddKanjiState; elapsedMs: number };
+
+function readSnapshot(v: unknown, cellCount: number): Snapshot | null {
+  if (!isObj(v) || !isObj(v.state) || !isElapsed(v.elapsedMs)) return null;
+  const s = v.state;
+  if (s.cellCount !== cellCount || !isCount(s.index) || !isCount(s.misses)) return null;
+  if (!Array.isArray(s.questions) || s.index >= s.questions.length) return null;
+  const ok = (q: unknown) =>
+    isObj(q) && typeof q.base === 'string' && typeof q.odd === 'string' && isCount(q.oddCell) && q.oddCell < cellCount && isCount(q.strokes);
+  if (!s.questions.every(ok)) return null;
+  return { state: s as unknown as OddKanjiState, elapsedMs: v.elapsedMs };
+}
+
 
 export type OddKanjiOutcome = { timeMs: number; misses: number };
 
@@ -13,12 +28,14 @@ export function createOddKanjiGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: OddKanjiOutcome) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const cellCount = cellCountOf(opts.difficulty);
-  let state: OddKanjiState = createOddKanji(rng, cellCount);
+  const resumed = readSnapshot(opts.resume, cellCount);
+  let state: OddKanjiState = resumed?.state ?? createOddKanji(rng, cellCount);
   const total = state.questions.length;
   let playing = false;
   let startAt = 0;
@@ -36,6 +53,7 @@ export function createOddKanjiGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { state, elapsedMs: scope.now() - startAt } : null));
   board.el.classList.add('kanji-board');
 
   const levelCard = (lv: number, strokes: number) =>
@@ -62,7 +80,7 @@ export function createOddKanjiGame(opts: {
 
   function onTap(index: number): void {
     if (!playing) return;
-    const now = performance.now();
+    const now = scope.now();
     const { state: next, result } = tapOddKanji(state, index);
     state = next;
     switch (result) {
@@ -80,6 +98,7 @@ export function createOddKanjiGame(opts: {
         break;
       case 'cleared': {
         playing = false;
+        shell.setPausable(false);
         stopLoop?.();
         board.setLocked(true);
         const timeMs = Math.round(totalTimeMs(state, now - startAt, ODD_KANJI_PENALTY_MS));
@@ -112,16 +131,26 @@ export function createOddKanjiGame(opts: {
       h('p', { class: 'kanji-example' }, h('span', { class: 'kanji-sample', text: '人人入人' }), ' → 入'),
       h('p', { class: 'math-kinds', text: `ぜんぶで ${total}レベル  だんだん かくすうが ふえるよ` }),
     );
-    await waitForStart(shell, 'スタート', intro);
-    await countdown(shell, COUNTDOWN_STEP_MS);
+    if (resumed) {
+      startAt = scope.now() - resumed.elapsedMs;
+      shell.setStat('miss', String(state.misses));
+    } else {
+      await waitForStart(shell, 'スタート', intro);
+      await countdown(shell, COUNTDOWN_STEP_MS);
+      startAt = scope.now();
+    }
     shell.setMessage('');
     showQuestion();
-    startAt = performance.now();
+    showTime(scope.now());
     playing = true;
     board.setLocked(false);
     stopLoop = scope.loop((now) => {
       if (playing) showTime(now);
     });
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
   }
 
   void run();

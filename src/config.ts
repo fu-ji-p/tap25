@@ -29,6 +29,10 @@ export function cellCountOf(d: Difficulty): number {
 
 /** localStorage のキー（保存形式を変えてもキーは据え置き。形式は SaveData.version で区別する） */
 export const STORAGE_KEY = 'tap25:v1';
+/** 遊んでいる途中の ゲーム（アプリが閉じられても 続きから遊べるように）の保存キー */
+export const RESUME_KEY = 'tap25:resume';
+/** 途中の ゲームを 続きから遊べる期間（これより前のものは 捨てる） */
+export const RESUME_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** カウントダウン 3・2・1 の 1 段の長さ */
 export const COUNTDOWN_STEP_MS = 800;

@@ -14,6 +14,16 @@ import {
 } from '../../core/shapeMemory';
 import { h } from '../dom';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isNumArray, isObj } from '../resume';
+
+/** 途中の状態：いまの レベルと 光る場所（続きからは その レベルを 見せなおす） */
+type Snapshot = { level: number; target: number[] };
+
+function readSnapshot(v: unknown, cellCount: number): Snapshot | null {
+  if (!isObj(v) || !isCount(v.level) || v.level < 1 || !isNumArray(v.target) || v.target.length < 1) return null;
+  if (!v.target.every((i) => isCount(i) && i < cellCount)) return null;
+  return { level: v.level, target: v.target };
+}
 
 function legend(): HTMLElement {
   const item = (cls: string, mark: string, text: string) =>
@@ -32,15 +42,25 @@ export function createShapeMemoryGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (level: number) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const cellCount = cellCountOf(opts.difficulty);
-  let state: ShapeMemoryState = createShapeMemory(rng, {
-    cellCount,
-    maxLit: DIFFICULTIES[opts.difficulty].shapeMaxLit,
-  });
+  const maxLit = DIFFICULTIES[opts.difficulty].shapeMaxLit;
+  const resumed = readSnapshot(opts.resume, cellCount);
+  let state: ShapeMemoryState = resumed
+    ? {
+        cellCount,
+        maxLit,
+        level: resumed.level,
+        target: resumed.target,
+        answer: Array<boolean>(cellCount).fill(false),
+        phase: 'showing',
+      }
+    : createShapeMemory(rng, { cellCount, maxLit });
+  let playing = false;
   let resolveSubmit: (() => void) | null = null;
 
   const shell = createGameShell({
@@ -54,6 +74,7 @@ export function createShapeMemoryGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { level: state.level, target: [...state.target] } : null));
 
   const updateCount = () => {
     const n = selectedCount(state);
@@ -85,7 +106,13 @@ export function createShapeMemoryGame(opts: {
     shell.setStat('level', '1');
     shell.setStat('count', '—');
     shell.setMessage('ひかった ばしょを おぼえてね');
-    await waitForStart(shell);
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    } else {
+      await waitForStart(shell);
+    }
+    playing = true;
 
     for (;;) {
       board.reset();
@@ -124,6 +151,8 @@ export function createShapeMemoryGame(opts: {
       }
 
       // ゲームオーバー：答え合わせを見せてからリザルトへ
+      playing = false;
+      shell.setPausable(false);
       feedback.gameover();
       showDiff(diff);
       shell.setMessage('ざんねん！ こたえあわせ', 'bad');

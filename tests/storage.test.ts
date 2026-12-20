@@ -3,6 +3,7 @@ import {
   applyRecord,
   defaultSave,
   isBetter,
+  parseResume,
   parseSave,
   resetRecords,
   setDifficulty,
@@ -265,5 +266,24 @@ describe('records', () => {
     const reset = resetRecords(d);
     expect(reset.best).toEqual(defaultSave().best);
     expect(reset.settings).toEqual({ sound: false, vibration: false, difficulty: 'hard' });
+  });
+});
+
+describe('とちゅうの ゲーム（parseResume）', () => {
+  const now = 1_800_000_000_000;
+  const rec = { mode: 'numberTouch', difficulty: 'normal', savedAt: now - 1000, data: { state: {}, elapsedMs: 0 } };
+
+  it('正しい形なら 読める', () => {
+    expect(parseResume(JSON.stringify(rec), now)).toEqual(rec);
+  });
+
+  it('24 時間より前のもの・形が おかしいもの・対戦は 読まない', () => {
+    expect(parseResume(JSON.stringify({ ...rec, savedAt: now - 25 * 60 * 60 * 1000 }), now)).toBeNull();
+    expect(parseResume(JSON.stringify({ ...rec, mode: 'versus' }), now)).toBeNull();
+    expect(parseResume(JSON.stringify({ ...rec, mode: 'nope' }), now)).toBeNull();
+    expect(parseResume(JSON.stringify({ ...rec, difficulty: 'super' }), now)).toBeNull();
+    expect(parseResume(JSON.stringify({ ...rec, data: 3 }), now)).toBeNull();
+    expect(parseResume('{', now)).toBeNull();
+    expect(parseResume(null, now)).toBeNull();
   });
 });

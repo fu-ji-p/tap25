@@ -9,19 +9,39 @@ import {
   type ConcentrationState,
 } from '../../core/concentration';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isBoolArray, isCount, isElapsed, isObj } from '../resume';
+
+type Snapshot = { state: ConcentrationState; elapsedMs: number };
+
+function readSnapshot(v: unknown, cellCount: number): Snapshot | null {
+  if (!isObj(v) || !isObj(v.state) || !isElapsed(v.elapsedMs)) return null;
+  const s = v.state;
+  const cards = s.cards;
+  if (!Array.isArray(cards) || cards.length !== cellCount || !cards.every((c) => c === null || (isCount(c) && c > 0))) return null;
+  if (!isBoolArray(s.matched, cellCount) || !isCount(s.turns) || !isCount(s.pairs)) return null;
+  const first = isCount(s.first) && s.first < cellCount && cards[s.first] !== null && !s.matched[s.first] ? s.first : null;
+  // そろわなかった 2 枚は 裏に戻した状態から 続ける
+  return {
+    state: { cards: cards as (number | null)[], matched: s.matched, first, pending: null, turns: s.turns, pairs: s.pairs },
+    elapsedMs: v.elapsedMs,
+  };
+}
 
 /** しんけいすいじゃく：数字のペアをそろえる。てかず（2 枚めくった回数）が少ないほど良い */
 export function createConcentrationGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: { turns: number; timeMs: number }) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const cellCount = cellCountOf(opts.difficulty);
-  let state: ConcentrationState = createConcentration(rng, cellCount);
+  const resumed = readSnapshot(opts.resume, cellCount);
+  let state: ConcentrationState = resumed?.state ?? createConcentration(rng, cellCount);
   let startedAt = 0;
+  let playing = false;
 
   const shell = createGameShell({
     title: opts.title,
@@ -34,6 +54,7 @@ export function createConcentrationGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { state, elapsedMs: scope.now() - startedAt } : null));
 
   const faceDown = (i: number) => board.setCell(i, { label: '', state: 'idle', ariaLabel: `カード ${i + 1} うら` });
   const faceUp = (i: number) => {
@@ -103,7 +124,9 @@ export function createConcentrationGame(opts: {
   }
 
   function finish(): void {
-    const timeMs = Math.round(performance.now() - startedAt);
+    playing = false;
+    shell.setPausable(false);
+    const timeMs = Math.round(scope.now() - startedAt);
     board.setLocked(true);
     feedback.clear();
     shell.setMessage('ぜんぶ そろった！', 'good');
@@ -115,10 +138,21 @@ export function createConcentrationGame(opts: {
     board.setLocked(true);
     updateStats();
     shell.setMessage('おなじ かずを 2まい そろえよう');
-    await waitForStart(shell);
+    if (resumed) {
+      state.matched.forEach((m, i) => m && paired(i));
+      if (state.first !== null) faceUp(state.first);
+      startedAt = scope.now() - resumed.elapsedMs;
+    } else {
+      await waitForStart(shell);
+      startedAt = scope.now();
+    }
     board.setLocked(false);
-    startedAt = performance.now();
-    shell.setMessage('カードを めくってね');
+    playing = true;
+    shell.setMessage(state.first !== null ? 'もう 1まい めくってね' : 'カードを めくってね');
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
   }
 
   void run();

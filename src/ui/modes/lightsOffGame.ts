@@ -5,6 +5,23 @@ import { createRng, randomSeed } from '../../core/rng';
 import { button, h } from '../dom';
 import { formatClock } from '../modes';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isBoolArray, isCount, isElapsed, isObj } from '../resume';
+
+type Snapshot = { initial: LightsOffState; state: LightsOffState; hints: number; elapsedMs: number };
+
+function readLights(v: unknown, size: number): LightsOffState | null {
+  if (!isObj(v) || v.size !== size || !isCount(v.moves)) return null;
+  if (!isBoolArray(v.lights, size * size) || !isBoolArray(v.plan, size * size)) return null;
+  return { size, lights: v.lights, plan: v.plan, moves: v.moves };
+}
+
+function readSnapshot(v: unknown, size: number): Snapshot | null {
+  if (!isObj(v) || !isElapsed(v.elapsedMs) || !isCount(v.hints)) return null;
+  const initial = readLights(v.initial, size);
+  const state = readLights(v.state, size);
+  if (!initial || !state) return null;
+  return { initial, state, hints: v.hints, elapsedMs: v.elapsedMs };
+}
 
 export type LightsOffOutcome = { timeMs: number; moves: number; hints: number };
 
@@ -13,16 +30,18 @@ export function createLightsOffGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: LightsOffOutcome) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const { size, lightsPresses } = DIFFICULTIES[opts.difficulty];
-  const initial: LightsOffState = createLightsOff(rng, size, lightsPresses);
-  let state = initial;
+  const resumed = readSnapshot(opts.resume, size);
+  const initial: LightsOffState = resumed?.initial ?? createLightsOff(rng, size, lightsPresses);
+  let state = resumed?.state ?? initial;
   let playing = false;
   let startAt = 0;
-  let hints = 0;
+  let hints = resumed?.hints ?? 0;
   let stopLoop: (() => void) | null = null;
 
   const shell = createGameShell({
@@ -36,6 +55,7 @@ export function createLightsOffGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { initial, state, hints, elapsedMs: scope.now() - startAt } : null));
 
   const elapsed = (now: number) => now - startAt + hints * LIGHTS_HINT_PENALTY_MS;
 
@@ -81,8 +101,9 @@ export function createLightsOffGame(opts: {
 
   function finish(): void {
     playing = false;
+    shell.setPausable(false);
     stopLoop?.();
-    const timeMs = Math.round(elapsed(performance.now()));
+    const timeMs = Math.round(elapsed(scope.now()));
     shell.setStat('time', formatClock(timeMs));
     board.setLocked(true);
     shell.setNote(null);
@@ -105,16 +126,25 @@ export function createLightsOffGame(opts: {
       h('p', {}, h('strong', { text: 'ぜんぶ けせたら クリア' })),
       h('p', { class: 'math-kinds', text: `ヒントは 1かい +${LIGHTS_HINT_PENALTY_MS / 1000}びょう` }),
     );
-    await waitForStart(shell, 'スタート', intro);
+    if (resumed) {
+      startAt = scope.now() - resumed.elapsedMs;
+    } else {
+      await waitForStart(shell, 'スタート', intro);
+      startAt = scope.now();
+    }
     render();
     shell.setMessage('');
     shell.setNote(tools);
-    startAt = performance.now();
+    shell.setStat('time', formatClock(elapsed(scope.now())));
     playing = true;
     board.setLocked(false);
     stopLoop = scope.loop((now) => {
       if (playing) shell.setStat('time', formatClock(elapsed(now)));
     });
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
   }
 
   void run();

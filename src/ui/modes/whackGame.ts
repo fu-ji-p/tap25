@@ -25,6 +25,21 @@ import {
 } from '../../core/whack';
 import { h } from '../dom';
 import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isNum, isObj } from '../resume';
+
+/** 途中の状態（出ていた もぐらは 続きから もう一度 出す） */
+type Snapshot = { state: WhackState };
+
+function readSnapshot(v: unknown, cellCount: number, total: number): Snapshot | null {
+  if (!isObj(v) || !isObj(v.state)) return null;
+  const s = v.state;
+  if (s.cellCount !== cellCount || !Array.isArray(s.schedule) || s.schedule.length !== total) return null;
+  const okMole = (m: unknown) => isObj(m) && isCount(m.cell) && m.cell < cellCount && (m.kind === 'go' || m.kind === 'nogo');
+  if (!s.schedule.every(okMole) || !isCount(s.next) || s.next > total) return null;
+  for (const k of ['hits', 'nogoTaps', 'missed', 'avoided'] as const) if (!isCount(s[k])) return null;
+  if (!isNum(s.reactionTotalMs) || s.reactionTotalMs < 0) return null;
+  return { state: { ...(s as unknown as WhackState), active: null } };
+}
 
 export type WhackOutcome = { score: number; hits: number; goTotal: number; nogoTaps: number; avgMs: number | null };
 
@@ -33,12 +48,16 @@ export function createWhackGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: WhackOutcome) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
-  let state: WhackState = createWhack(rng, cellCountOf(opts.difficulty), WHACK_GO, WHACK_NOGO);
+  const cellCount = cellCountOf(opts.difficulty);
+  let state: WhackState = createWhack(rng, cellCount, WHACK_GO, WHACK_NOGO);
   const total = state.schedule.length;
+  const resumed = readSnapshot(opts.resume, cellCount, total);
+  if (resumed) state = resumed.state;
   const baseMs = DIFFICULTIES[opts.difficulty].whackShowMs;
   let playing = false;
   let resolveTap: (() => void) | null = null;
@@ -54,6 +73,11 @@ export function createWhackGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => {
+    if (!playing) return null;
+    // 出ていた もぐらは まだ 出していない ことにする（続きから もう一度 出す）
+    return { state: state.active ? { ...state, active: null, next: state.next - 1 } : state };
+  });
 
   const showStats = () => {
     shell.setStat('score', String(score(state)));
@@ -62,7 +86,7 @@ export function createWhackGame(opts: {
 
   function onTap(index: number): void {
     if (!playing) return;
-    const { state: next, result } = tapWhack(state, index, performance.now());
+    const { state: next, result } = tapWhack(state, index, scope.now());
     if (result === 'ignored') return;
     state = next;
     if (result === 'hit') {
@@ -91,16 +115,24 @@ export function createWhackGame(opts: {
       h('p', {}, h('span', { class: 'whack-sample nogo', 'aria-hidden': 'true', text: '✕' }), h('strong', { text: 'あか' }), 'に ひかったら おしちゃ ダメ'),
       h('p', { class: 'math-kinds', text: `ぜんぶで ${total}かい でるよ  あかを おすと -1てん` }),
     );
-    await waitForStart(shell, 'スタート', intro);
-    await countdown(shell, COUNTDOWN_STEP_MS);
+    if (resumed) {
+      showStats();
+    } else {
+      await waitForStart(shell, 'スタート', intro);
+      await countdown(shell, COUNTDOWN_STEP_MS);
+    }
     shell.setMessage('');
     playing = true;
     board.setLocked(false);
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
     await scope.wait(400);
 
     while (!isFinished(state)) {
       const index = state.next;
-      state = showMole(state, performance.now());
+      state = showMole(state, scope.now());
       const mole = state.active;
       if (!mole) break;
       board.setCell(mole.cell, { state: mole.kind === 'go' ? 'lit' : 'nogo' });
@@ -124,6 +156,7 @@ export function createWhackGame(opts: {
     }
 
     playing = false;
+    shell.setPausable(false);
     board.setLocked(true);
     shell.setMessage('おしまい！', 'good');
     feedback.clear();

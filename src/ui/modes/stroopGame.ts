@@ -5,6 +5,19 @@ import { createStroop, currentQuestion, tapStroop, totalTimeMs, type StroopState
 import { h } from '../dom';
 import { formatSeconds } from '../modes';
 import { countdown, createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isElapsed, isNumArray, isObj } from '../resume';
+
+type Snapshot = { state: StroopState; elapsedMs: number };
+
+function readSnapshot(v: unknown, cellCount: number, colorCount: number): Snapshot | null {
+  if (!isObj(v) || !isObj(v.state) || !isElapsed(v.elapsedMs)) return null;
+  const s = v.state;
+  if (s.cellCount !== cellCount || s.colorCount !== colorCount || !isCount(s.index) || !isCount(s.misses)) return null;
+  if (!isNumArray(s.layout, cellCount) || !Array.isArray(s.questions) || s.index >= s.questions.length) return null;
+  if (!s.questions.every((q) => isObj(q) && isCount(q.word) && isCount(q.ink) && q.word < colorCount && q.ink < colorCount)) return null;
+  return { state: s as unknown as StroopState, elapsedMs: v.elapsedMs };
+}
+
 
 export type StroopOutcome = { timeMs: number; misses: number };
 
@@ -25,12 +38,15 @@ export function createStroopGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: StroopOutcome) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const cellCount = cellCountOf(opts.difficulty);
-  let state: StroopState = createStroop(rng, { cellCount, colorCount: DIFFICULTIES[opts.difficulty].stroopColors });
+  const colorCount = DIFFICULTIES[opts.difficulty].stroopColors;
+  const resumed = readSnapshot(opts.resume, cellCount, colorCount);
+  let state: StroopState = resumed?.state ?? createStroop(rng, { cellCount, colorCount });
   let playing = false;
   let startAt = 0;
   let stopLoop: (() => void) | null = null;
@@ -47,6 +63,7 @@ export function createStroopGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { state, elapsedMs: scope.now() - startAt } : null));
 
   const paintBoard = () => {
     state.layout.forEach((c, i) => {
@@ -67,7 +84,7 @@ export function createStroopGame(opts: {
 
   function onTap(index: number): void {
     if (!playing) return;
-    const now = performance.now();
+    const now = scope.now();
     const { state: next, result } = tapStroop(state, index, rng);
     state = next;
     switch (result) {
@@ -85,6 +102,7 @@ export function createStroopGame(opts: {
         break;
       case 'cleared': {
         playing = false;
+        shell.setPausable(false);
         stopLoop?.();
         board.setLocked(true);
         const timeMs = Math.round(totalTimeMs(state, now - startAt));
@@ -125,18 +143,28 @@ export function createStroopGame(opts: {
         h('strong', { text: 'あお' }),
       ),
     );
-    await waitForStart(shell, 'スタート', intro);
-    shell.setPrompt(null);
-    await countdown(shell, COUNTDOWN_STEP_MS);
+    if (resumed) {
+      startAt = scope.now() - resumed.elapsedMs;
+      shell.setStat('miss', String(state.misses));
+    } else {
+      await waitForStart(shell, 'スタート', intro);
+      shell.setPrompt(null);
+      await countdown(shell, COUNTDOWN_STEP_MS);
+      startAt = scope.now();
+    }
     // 遊んでいるあいだは盤面を大きく使うため、下のメッセージは消す（ルールはスタート前に表示済み）
     shell.setMessage('');
     showQuestion();
-    startAt = performance.now();
+    showTime(scope.now());
     playing = true;
     board.setLocked(false);
     stopLoop = scope.loop((now) => {
       if (playing) showTime(now);
     });
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
   }
 
   void run();

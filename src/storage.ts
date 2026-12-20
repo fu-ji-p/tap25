@@ -1,5 +1,5 @@
-import { DEFAULT_DIFFICULTY, DIFFICULTIES, STORAGE_KEY, type Difficulty } from './config';
-import type { BestRecords, RecordMode, SaveData } from './types';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, RESUME_KEY, RESUME_MAX_AGE_MS, STORAGE_KEY, type Difficulty } from './config';
+import type { BestRecords, ModeId, RecordMode, SaveData } from './types';
 
 const emptyBest = (): BestRecords => ({
   numberTouch: null,
@@ -158,4 +158,72 @@ export function resetRecords(data: SaveData): SaveData {
 /** 選んでいる難易度を変える */
 export function setDifficulty(data: SaveData, difficulty: Difficulty): SaveData {
   return { ...data, settings: { ...data.settings, difficulty } };
+}
+
+/* ===== とちゅうの ゲーム（アプリが閉じられても 続きから遊べるように） ===== */
+
+/** 遊んでいる途中の ゲーム。アプリが裏に回ったときに書き、ゲームが終わる・やめると消す */
+export type ResumeRecord = {
+  readonly mode: ModeId;
+  readonly difficulty: Difficulty;
+  /** 書いた時刻（Date.now()） */
+  readonly savedAt: number;
+  /** モードごとの 途中の状態 */
+  readonly data: unknown;
+};
+
+const RESUME_MODES: readonly ModeId[] = [
+  'numberTouch',
+  'lightMemory',
+  'reverseMemory',
+  'shapeMemory',
+  'concentration',
+  'slidePuzzle',
+  'stroop',
+  'mathTouch',
+  'lightsOff',
+  'oddKanji',
+  'whack',
+  'bombShiritori',
+];
+
+/** 文字列から 途中の ゲームを読む。形が おかしい・古すぎる（RESUME_MAX_AGE_MS より前）なら null */
+export function parseResume(raw: string | null | undefined, now: number): ResumeRecord | null {
+  if (!raw) return null;
+  try {
+    const o: unknown = JSON.parse(raw);
+    if (!isObject(o)) return null;
+    const { mode, difficulty, savedAt, data } = o;
+    if (typeof mode !== 'string' || !RESUME_MODES.includes(mode as ModeId)) return null;
+    if (typeof difficulty !== 'string' || !(difficulty in DIFFICULTIES)) return null;
+    if (typeof savedAt !== 'number' || now - savedAt > RESUME_MAX_AGE_MS || savedAt > now + 60_000) return null;
+    if (!isObject(data)) return null;
+    return { mode: mode as ModeId, difficulty: difficulty as Difficulty, savedAt, data };
+  } catch {
+    return null;
+  }
+}
+
+export function loadResume(): ResumeRecord | null {
+  try {
+    return parseResume(window.localStorage.getItem(RESUME_KEY), Date.now());
+  } catch {
+    return null;
+  }
+}
+
+export function writeResume(record: ResumeRecord): void {
+  try {
+    window.localStorage.setItem(RESUME_KEY, JSON.stringify(record));
+  } catch {
+    // 書けなくても ゲームは続ける
+  }
+}
+
+export function clearResume(): void {
+  try {
+    window.localStorage.removeItem(RESUME_KEY);
+  } catch {
+    // 何もしない
+  }
 }

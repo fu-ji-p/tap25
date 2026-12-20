@@ -6,6 +6,19 @@ import { button, h } from '../dom';
 import { formatClock } from '../modes';
 import { PUZZLE_ARTS } from '../puzzleArt';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isElapsed, isNumArray, isObj } from '../resume';
+
+type Snapshot = { tiles: number[]; moves: number; art: number; elapsedMs: number; showNumbers: boolean };
+
+function readSnapshot(v: unknown, size: number): Snapshot | null {
+  if (!isObj(v) || !isElapsed(v.elapsedMs) || !isCount(v.moves) || !isCount(v.art) || v.art >= PUZZLE_ARTS.length) return null;
+  const n = size * size;
+  if (!isNumArray(v.tiles, n)) return null;
+  // 0〜n-1 が 1 つずつ
+  const seen = new Set(v.tiles);
+  if (seen.size !== n || !v.tiles.every((t) => isCount(t) && t < n)) return null;
+  return { tiles: v.tiles, moves: v.moves, art: v.art, elapsedMs: v.elapsedMs, showNumbers: v.showNumbers !== false };
+}
 
 export type SlidePuzzleOutcome = { timeMs: number; moves: number };
 
@@ -14,12 +27,15 @@ export function createSlidePuzzleGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: SlidePuzzleOutcome) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const size = DIFFICULTIES[opts.difficulty].size;
-  const art = PUZZLE_ARTS[randInt(rng, PUZZLE_ARTS.length)] ?? PUZZLE_ARTS[0]!;
+  const resumed = readSnapshot(opts.resume, size);
+  const artIndex = resumed?.art ?? randInt(rng, PUZZLE_ARTS.length);
+  const art = PUZZLE_ARTS[artIndex] ?? PUZZLE_ARTS[0]!;
   const blankId = size * size - 1;
   let state: SlidePuzzleState = solvedPuzzle(size);
   let playing = false;
@@ -39,6 +55,9 @@ export function createSlidePuzzleGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() =>
+    playing ? { tiles: [...state.tiles], moves: state.moves, art: artIndex, elapsedMs: scope.now() - startAt, showNumbers } : null,
+  );
   board.el.style.setProperty('--art', `url("${art.url}")`);
   board.el.classList.add('puzzle');
 
@@ -108,8 +127,9 @@ export function createSlidePuzzleGame(opts: {
 
   function finish(): void {
     playing = false;
+    shell.setPausable(false);
     stopLoop?.();
-    const timeMs = Math.round(performance.now() - startAt);
+    const timeMs = Math.round(scope.now() - startAt);
     shell.setStat('time', formatClock(timeMs));
     board.setLocked(true);
     shell.setNote(null);
@@ -134,18 +154,29 @@ export function createSlidePuzzleGame(opts: {
     shell.setStat('time', formatClock(0));
     updateMoves();
     shell.setMessage('この えを かんせい させよう');
-    await waitForStart(shell);
-
-    state = shufflePuzzle(rng, size);
+    if (resumed) {
+      state = { size, tiles: resumed.tiles, blank: resumed.tiles.indexOf(blankId), moves: resumed.moves };
+      if (!resumed.showNumbers) toggleNumbers();
+      startAt = scope.now() - resumed.elapsedMs;
+      shell.setStat('time', formatClock(resumed.elapsedMs));
+    } else {
+      await waitForStart(shell);
+      state = shufflePuzzle(rng, size);
+      startAt = scope.now();
+    }
     renderAll();
+    updateMoves();
     shell.setMessage('あいた ところへ すべらせよう');
     shell.setNote(tools);
-    startAt = performance.now();
     playing = true;
     board.setLocked(false);
     stopLoop = scope.loop((now) => {
       if (playing) shell.setStat('time', formatClock(now - startAt));
     });
+    if (resumed) {
+      shell.setPausable(true);
+      shell.pause();
+    }
   }
 
   void run();

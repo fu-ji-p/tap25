@@ -1947,3 +1947,55 @@ button {
   color: #fff;
   box-shadow: 0 4px 0 #3a2f8c;
 }
+
+/* ===== 一時停止（アプリが裏に回ったとき） ===== */
+.pause-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px);
+  /* 盤面は かくす（止めているあいだに じっくり見られないように） */
+  background: var(--bg);
+}
+
+.pause-layer[hidden] {
+  display: none;
+}
+
+.pause-card {
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: var(--radius);
+  padding: 24px 24px 20px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  width: min(100%, 360px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+.pause-icon {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.pause-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.pause-sub {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 0.95rem;
+  display: grid;
+}
+
+.pause-card .btn {
+  width: 100%;
+}

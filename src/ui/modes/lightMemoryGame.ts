@@ -14,6 +14,16 @@ import {
 import { createRng, randomSeed } from '../../core/rng';
 import { h } from '../dom';
 import { createGameShell, waitForStart, type GameShell } from '../screens/game';
+import { isCount, isNumArray, isObj } from '../resume';
+
+/** 途中の状態：いまの レベルの 光る順番（続きからは その レベルを 見せなおす） */
+type Snapshot = { sequence: number[] };
+
+function readSnapshot(v: unknown, cellCount: number): Snapshot | null {
+  if (!isObj(v) || !isNumArray(v.sequence) || v.sequence.length < 1) return null;
+  if (!v.sequence.every((i) => isCount(i) && i < cellCount)) return null;
+  return { sequence: v.sequence };
+}
 
 /** モード B（ひかりきおく）。reverse なら「ぎゃくじゅん きおく」（光った順番の逆にタッチ） */
 export function createLightMemoryGame(opts: {
@@ -22,12 +32,18 @@ export function createLightMemoryGame(opts: {
   /** 逆の順番で答える */
   reverse?: boolean;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (level: number) => void;
 }): GameShell {
   const rng = createRng(opts.seed ?? randomSeed());
   const reverse = opts.reverse === true;
-  let state: LightMemoryState = createLightMemory(rng, cellCountOf(opts.difficulty), reverse);
+  const cellCount = cellCountOf(opts.difficulty);
+  const resumed = readSnapshot(opts.resume, cellCount);
+  let state: LightMemoryState = resumed
+    ? { cellCount, sequence: resumed.sequence, inputIndex: 0, phase: 'showing', reverse }
+    : createLightMemory(rng, cellCount, reverse);
+  let playing = false;
   let resolveInput: ((r: 'clear' | 'wrong') => void) | null = null;
   const flashTimers = new Map<number, number>();
 
@@ -42,6 +58,7 @@ export function createLightMemoryGame(opts: {
     onTap: (i) => onTap(i),
   });
   const { board, scope } = shell;
+  shell.setSnapshot(() => (playing ? { sequence: [...state.sequence] } : null));
 
   /** 入力したマスを短く光らせる */
   const flash = (index: number) => {
@@ -119,7 +136,14 @@ export function createLightMemoryGame(opts: {
           h('p', { class: 'math-kinds', text: 'れい：A→B→C と ひかったら C→B→A' }),
         )
       : undefined;
-    await waitForStart(shell, 'スタート', intro);
+    if (resumed) {
+      // 続きから：いまの レベルを はじめから 見せなおす（「つづける」を押すまで 止めておく）
+      shell.setPausable(true);
+      shell.pause();
+    } else {
+      await waitForStart(shell, 'スタート', intro);
+    }
+    playing = true;
 
     for (;;) {
       const lv = level(state);
@@ -148,6 +172,8 @@ export function createLightMemoryGame(opts: {
       }
 
       // ゲームオーバー：正しい答えの順番をもう一度見せてからリザルトへ（逆順モードは逆順で）
+      playing = false;
+      shell.setPausable(false);
       const record = lastClearedLevel(state);
       shell.setMessage('ざんねん！ こたえは こうだよ', 'bad');
       await scope.wait(1000);

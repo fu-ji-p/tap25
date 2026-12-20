@@ -24,6 +24,14 @@ export interface GameShell extends Screen {
   setNote(content: Node | null): void;
   /** 一時的に浮かぶ表示（「+1.0」など） */
   floatText(text: string): void;
+  /** ゲームが始まったら true（裏に回ったとき 一時停止する）。終わったら false */
+  setPausable(on: boolean): void;
+  /** 一時停止して「ひとやすみ」画面を出す（pausable のときだけ） */
+  pause(): void;
+  /** 一時停止したとき・再開したときに呼ぶ（マイクを止める など） */
+  onPauseChange(fn: (paused: boolean) => void): void;
+  /** 途中の状態を返す関数を登録する（null を返すと 保存しない） */
+  setSnapshot(fn: (() => unknown) | null): void;
 }
 
 export function createGameShell(opts: {
@@ -35,7 +43,8 @@ export function createGameShell(opts: {
   onTap: (index: number) => void;
 }): GameShell {
   const scope = new Scope();
-  const board = createBoard({ onTap: opts.onTap, label: `${opts.title}の ばん`, size: opts.size });
+  // 一時停止中は タッチを受け付けない
+  const board = createBoard({ onTap: (i) => !scope.paused && opts.onTap(i), label: `${opts.title}の ばん`, size: opts.size });
   scope.onDispose(() => board.dispose());
 
   const statValues = new Map<string, HTMLElement>();
@@ -62,12 +71,58 @@ export function createGameShell(opts: {
   const bottom = h('div', { class: 'game-bottom' }, message, noteSlot, actionSlot);
 
   const promptSlot = h('div', { class: 'prompt-slot' });
-  const el = h('main', { class: 'screen game' }, top, promptSlot, area, bottom);
+
+  // 一時停止の画面（盤面も かくす。止めているあいだに 盤面を じっくり見られないように）
+  let pausable = false;
+  let snapshotFn: (() => unknown) | null = null;
+  const pauseHooks: Array<(paused: boolean) => void> = [];
+  const resumeBtn = button('つづける', () => resume(), { class: 'btn btn-primary btn-start' });
+  const pauseLayer = h(
+    'div',
+    { class: 'pause-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ひとやすみ ちゅう', hidden: true },
+    h(
+      'div',
+      { class: 'pause-card' },
+      h('p', { class: 'pause-icon', 'aria-hidden': 'true', text: '⏸' }),
+      h('p', { class: 'pause-title', text: 'ひとやすみ ちゅう' }),
+      h('p', { class: 'pause-sub' }, h('span', { text: 'タイムは とまって いるよ' }), h('span', { text: 'つづきから あそべるよ' })),
+      resumeBtn,
+      button('やめて ホームへ', opts.onQuit, { class: 'btn btn-quiet' }),
+    ),
+  );
+  const el = h('main', { class: 'screen game' }, top, promptSlot, area, bottom, pauseLayer);
+
+  function pause(): void {
+    if (!pausable || scope.paused || !scope.alive) return;
+    scope.pause();
+    pauseLayer.hidden = false;
+    pauseHooks.forEach((fn) => fn(true));
+    resumeBtn.focus({ preventScroll: true });
+  }
+
+  function resume(): void {
+    if (!scope.paused) return;
+    pauseLayer.hidden = true;
+    scope.resume();
+    pauseHooks.forEach((fn) => fn(false));
+  }
 
   return {
     el,
     scope,
     title: opts.title,
+    onHide: () => pause(),
+    snapshot: () => (pausable && snapshotFn ? snapshotFn() : null),
+    setPausable(on) {
+      pausable = on;
+    },
+    pause,
+    onPauseChange(fn) {
+      pauseHooks.push(fn);
+    },
+    setSnapshot(fn) {
+      snapshotFn = fn;
+    },
     board,
     setStat(key, value) {
       const v = statValues.get(key);
@@ -116,6 +171,8 @@ export function waitForStart(shell: GameShell, label = 'スタート', intro?: N
       label,
       () => {
         shell.setOverlay(null);
+        // ここから先は 裏に回ったら 一時停止する
+        shell.setPausable(true);
         resolve();
       },
       { class: 'btn btn-primary btn-start' },

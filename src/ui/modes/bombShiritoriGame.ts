@@ -20,6 +20,7 @@ import { formatClock } from '../modes';
 import { createGameShell, type GameShell } from '../screens/game';
 import { loadShiritoriDict, type ShiritoriDict } from '../shiritoriDict';
 import { createListener, speechAvailable, speechErrorInfo, type Listener } from '../speech';
+import { isBoolArray, isCount, isElapsed, isObj } from '../resume';
 
 /** メッセージで見せる ことばの 文字数の上限（「〇〇と きこえたけど」など） */
 const HEARD_MAX = 10;
@@ -36,6 +37,44 @@ export type ShiritoriOutcome = {
 
 type Setup = { group: boolean; names: string[] };
 
+/** 途中の状態（アプリが閉じられても 続きから遊べるよう保存する） */
+type Snapshot = {
+  board: ShiritoriState['board'];
+  words: { word: string; from: number; to: number; player?: number }[];
+  filled: number;
+  nextChar: string;
+  used: string[];
+  players: string[] | null;
+  turn: number;
+  rewrites: number;
+  elapsedMs: number;
+};
+
+function readSnapshot(v: unknown, side: number, limitMs: number): Snapshot | null {
+  if (!isObj(v) || !isObj(v.board) || !isElapsed(v.elapsedMs) || v.elapsedMs >= limitMs) return null;
+  const b = v.board;
+  const n = side * side;
+  if (b.side !== side || b.cellCount !== n || !isBoolArray(b.bombs, n) || typeof b.startChar !== 'string') return null;
+  if (!isCount(v.filled) || v.filled >= n || typeof v.nextChar !== 'string' || !isCount(v.turn) || !isCount(v.rewrites)) return null;
+  if (!Array.isArray(v.used) || !v.used.every((w) => typeof w === 'string')) return null;
+  const okWord = (w: unknown) =>
+    isObj(w) && typeof w.word === 'string' && isCount(w.from) && isCount(w.to) && w.to < n && (w.player === undefined || isCount(w.player));
+  if (!Array.isArray(v.words) || !v.words.every(okWord)) return null;
+  const players = v.players === null ? null : Array.isArray(v.players) && v.players.every((p) => typeof p === 'string') ? v.players : undefined;
+  if (players === undefined || (players && (players.length < 2 || v.turn >= players.length))) return null;
+  return {
+    board: { side, cellCount: n, bombs: b.bombs, startChar: b.startChar },
+    words: v.words as Snapshot['words'],
+    filled: v.filled,
+    nextChar: v.nextChar,
+    used: v.used as string[],
+    players: players as string[] | null,
+    turn: v.turn,
+    rewrites: v.rewrites,
+    elapsedMs: v.elapsedMs,
+  };
+}
+
 /** 「もういちど」のときに 前回の人数・名前を出す */
 let lastSetup: Setup | null = null;
 
@@ -47,12 +86,14 @@ export function createBombShiritoriGame(opts: {
   title: string;
   difficulty: Difficulty;
   seed?: number;
+  resume?: unknown;
   onQuit: () => void;
   onFinish: (o: ShiritoriOutcome) => void;
 }): GameShell {
   const cfg = DIFFICULTIES[opts.difficulty];
   const side = cfg.size;
   const limitMs = cfg.shiritoriTimeMs;
+  const resumed = readSnapshot(opts.resume, side, limitMs);
 
   const shell = createGameShell({
     title: opts.title,
@@ -76,6 +117,7 @@ export function createBombShiritoriGame(opts: {
   let rewrites = 0;
   let startAt = 0;
   let finished = false;
+  let started = false;
   let stopTimer: (() => void) | null = null;
 
   /** ready: マイク待ち / listening: 聞き取り中 / choosing: 候補えらび / preview: きめる？ / groupOk: みんなで OK？ */
@@ -94,6 +136,25 @@ export function createBombShiritoriGame(opts: {
   /** さいごに 文字で 入れたか（それなら 次も 入力欄に カーソルを置く） */
   let preferTyping = false;
   scope.onDispose(() => listener?.abort());
+  // 一時停止したら 聞き取りは やめる
+  shell.onPauseChange((paused) => {
+    if (paused) listener?.abort();
+  });
+  shell.setSnapshot(() =>
+    started && !finished && state
+      ? {
+          board: state.board,
+          words: state.words.map((w) => ({ ...w })),
+          filled: state.filled,
+          nextChar: state.nextChar,
+          used: [...state.used],
+          players,
+          turn,
+          rewrites,
+          elapsedMs: scope.now() - startAt,
+        }
+      : null,
+  );
 
   /* ===== 表示 ===== */
 
@@ -448,9 +509,10 @@ export function createBombShiritoriGame(opts: {
   function finish(outcome: ShiritoriOutcome['outcome']): void {
     if (finished || !state) return;
     finished = true;
+    shell.setPausable(false);
     stopTimer?.();
     listener?.abort();
-    const timeMs = Math.min(limitMs, Math.round(performance.now() - startAt));
+    const timeMs = Math.min(limitMs, Math.round(scope.now() - startAt));
     preview = null;
     paint();
     renderControls();
@@ -596,24 +658,45 @@ export function createBombShiritoriGame(opts: {
     }
     if (!scope.alive) return;
     const d = dict;
-    const { board: b } = createBombBoard(createRng(opts.seed ?? randomSeed()), side, cfg.shiritoriBombs, d.index, {
-      now: () => performance.now(),
-      timeLimitMs: 300,
-      startChars: d.startChars,
-    });
-    state = createShiritori(b);
-    paint();
-    showStats();
+    if (resumed) {
+      // 続きから：盤面・置いた ことば・順番を もどす
+      state = {
+        board: resumed.board,
+        words: resumed.words,
+        filled: resumed.filled,
+        nextChar: resumed.nextChar,
+        used: new Set(resumed.used),
+        cleared: false,
+      };
+      players = resumed.players;
+      turn = resumed.turn;
+      rewrites = resumed.rewrites;
+      shell.setOverlay(null);
+      paint();
+      showStats();
+      renderPrompt();
+      startAt = scope.now() - resumed.elapsedMs;
+    } else {
+      const { board: b } = createBombBoard(createRng(opts.seed ?? randomSeed()), side, cfg.shiritoriBombs, d.index, {
+        now: () => performance.now(),
+        timeLimitMs: 300,
+        startChars: d.startChars,
+      });
+      state = createShiritori(b);
+      paint();
+      showStats();
 
-    const setup = await chooseSetup();
-    if (!scope.alive) return;
-    lastSetup = setup;
-    players = setup.group ? setup.names : null;
-    renderPrompt();
-    await waitIntro(state);
-    if (!scope.alive) return;
-
-    startAt = performance.now();
+      const setup = await chooseSetup();
+      if (!scope.alive) return;
+      lastSetup = setup;
+      players = setup.group ? setup.names : null;
+      renderPrompt();
+      await waitIntro(state);
+      if (!scope.alive) return;
+      startAt = scope.now();
+    }
+    started = true;
+    shell.setPausable(true);
     stopTimer = scope.loop((now) => {
       const left = limitMs - (now - startAt);
       shell.setStat('time', formatClock(Math.max(0, Math.ceil(left / 1000) * 1000)));
@@ -622,6 +705,7 @@ export function createBombShiritoriGame(opts: {
     phase = 'ready';
     shell.setMessage(keyboard ? 'ことばを いれてね' : 'マイクで いうか、もじで いれてね');
     renderControls(keyboard || preferTyping);
+    if (resumed) shell.pause();
   }
 
   void run();
