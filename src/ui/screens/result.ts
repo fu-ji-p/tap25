@@ -3,7 +3,7 @@ import { DIFFICULTIES, type Difficulty } from '../../config';
 import type { GameResult } from '../../types';
 import type { AppContext, Screen, VersusEntry } from '../context';
 import { button, h } from '../dom';
-import { formatSeconds, modeInfo } from '../modes';
+import { formatMinSec, formatSeconds, minSec, modeInfo } from '../modes';
 import { Scope } from '../scope';
 
 export type ResultInfo = {
@@ -17,6 +17,7 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
   if (mode === 'numberTouch') return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
+  if (mode === 'slidePuzzle') return formatMinSec(value);
   return `レベル ${value}`;
 }
 
@@ -27,6 +28,8 @@ export function recordOf(result: GameResult): number {
       return result.timeMs;
     case 'concentration':
       return result.turns;
+    case 'slidePuzzle':
+      return result.timeMs;
     default:
       return result.level;
   }
@@ -35,6 +38,7 @@ export function recordOf(result: GameResult): number {
 function resultSub(result: GameResult): string | null {
   if (result.mode === 'numberTouch') return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
+  if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
   return null;
 }
 
@@ -45,6 +49,17 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
     return h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }));
   if (mode === 'concentration')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
+  if (mode === 'slidePuzzle') {
+    const { m, s } = minSec(value);
+    return h(
+      'p',
+      { class: 'result-value' },
+      m > 0 ? String(m) : null,
+      m > 0 ? h('span', { class: 'unit', text: 'ふん' }) : null,
+      String(s),
+      h('span', { class: 'unit', text: 'びょう' }),
+    );
+  }
   return h('p', { class: 'result-value' }, h('span', { class: 'unit', text: 'レベル' }), String(value));
 }
 

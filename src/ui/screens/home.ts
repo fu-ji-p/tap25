@@ -3,7 +3,7 @@ import { setDifficulty } from '../../storage';
 import type { BestRecords, ModeId } from '../../types';
 import type { AppContext, Screen } from '../context';
 import { button, h } from '../dom';
-import { MODES, formatSeconds, modeDesc } from '../modes';
+import { MODES, formatMinSec, formatSeconds, modeDesc } from '../modes';
 import { Scope } from '../scope';
 
 function bestText(mode: ModeId, best: BestRecords): string | null {
@@ -20,6 +20,10 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
     case 'concentration': {
       const v = best.concentration;
       return v === null ? 'ベスト ー' : `ベスト ${v}かい`;
+    }
+    case 'slidePuzzle': {
+      const v = best.slidePuzzle;
+      return v === null ? 'ベスト ー' : `ベスト ${formatMinSec(v)}`;
     }
     case 'versus':
       return null;

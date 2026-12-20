@@ -6,6 +6,7 @@ import { createNumberTouchGame } from './ui/modes/numberTouchGame';
 import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
 import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
 import { createConcentrationGame } from './ui/modes/concentrationGame';
+import { createSlidePuzzleGame } from './ui/modes/slidePuzzleGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult, recordOf } from './ui/screens/result';
@@ -75,6 +76,15 @@ const nav: Nav = {
           difficulty,
           onQuit: () => nav.home(),
           onFinish: (o) => nav.result({ mode: 'concentration', difficulty, turns: o.turns, timeMs: o.timeMs }),
+        }),
+      );
+    } else if (mode === 'slidePuzzle') {
+      mount(
+        createSlidePuzzleGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'slidePuzzle', difficulty, ...o }),
         }),
       );
     } else {

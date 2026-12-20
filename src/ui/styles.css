@@ -792,6 +792,16 @@ button {
 
   .game-message {
     font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  /* スライドパズルは道具ボタンがあるので、メッセージを小さめに */
+  .screen.game:has(.puzzle-tools) .game-message {
+    font-size: 0.95rem;
+  }
+
+  .screen.game:has(.puzzle-tools) .game-bottom {
+    gap: 6px;
   }
 }
 
@@ -1112,4 +1122,94 @@ button {
 /* 使わないマス（5×5 のまん中） */
 .cell[data-state='blank'] {
   visibility: hidden;
+}
+
+/* ===== スライドパズル ===== */
+.cell[data-state='tile'] {
+  border: 0;
+  border-radius: 8%;
+  background-color: var(--cell);
+  background-image: var(--art);
+  /* 盤面全体に 1 枚の絵を広げ、そのタイルの部分だけを見せる */
+  background-size: calc(var(--size) * 100%) calc(var(--size) * 100%);
+  background-position: var(--tx, 0) var(--ty, 0);
+  background-repeat: no-repeat;
+  place-items: start;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+
+.cell[data-state='tile'] .cell-label {
+  font-size: min(calc(20cqmin / var(--size)), 20px);
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 0.15em 0.4em;
+  border-radius: 0 0 0.6em 0;
+  background: rgb(10 19 36 / 0.72);
+  color: #fff;
+}
+
+.board.hide-numbers .cell[data-state='tile'] .cell-label {
+  visibility: hidden;
+}
+
+/* 空きマス：くぼみ */
+.cell[data-state='hole'] {
+  border: 0;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.4);
+}
+
+.cell[data-state='hole']:active {
+  transform: none;
+}
+
+/* 完成：すき間と番号を消して 1 枚の絵に */
+.board.puzzle {
+  transition: gap 0.5s ease;
+}
+
+.board.complete {
+  gap: 0;
+}
+
+.board.complete .cell[data-state='tile'] {
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.board.complete .cell-label {
+  visibility: hidden;
+}
+
+.puzzle-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+}
+
+.btn.tool {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 1rem;
+  width: auto;
+  white-space: nowrap;
+}
+
+.puzzle-preview-btn {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.puzzle-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3%;
+  box-shadow: 0 0 0 4px var(--lit);
 }

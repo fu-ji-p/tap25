@@ -9,6 +9,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'lightMemory', title: 'ひかりきおく', desc: 'ひかった じゅんばんを おぼえよう', icon: '✦\uFE0E' },
   { id: 'shapeMemory', title: 'かたちきおく', desc: 'ひかった かたちを おぼえよう', icon: '◆\uFE0E' },
   { id: 'concentration', title: 'しんけいすいじゃく', desc: 'おなじ かずの ペアを さがそう', icon: '♠\uFE0E' },
+  { id: 'slidePuzzle', title: 'スライドパズル', desc: 'タイルを うごかして えを かんせい', icon: '▦\uFE0E' },
   { id: 'versus', title: 'ふたりで たいせん', desc: 'ナンバータッチで タイムを くらべよう', icon: '⚑\uFE0E' },
 ];
 
@@ -32,4 +33,22 @@ export function titleWithDifficulty(id: ModeId, d: Difficulty): string {
 export function formatSeconds(ms: number): string {
   const cs = Math.max(0, Math.floor(ms / 10));
   return `${Math.floor(cs / 100)}.${String(cs % 100).padStart(2, '0')}`;
+}
+
+/** ミリ秒を分と秒に分ける（秒は切り捨て） */
+export function minSec(ms: number): { m: number; s: number } {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return { m: Math.floor(total / 60), s: total % 60 };
+}
+
+/** 「3ふん21びょう」「45びょう」 */
+export function formatMinSec(ms: number): string {
+  const { m, s } = minSec(ms);
+  return m > 0 ? `${m}ふん${s}びょう` : `${s}びょう`;
+}
+
+/** プレイ中の時計「3:21」 */
+export function formatClock(ms: number): string {
+  const { m, s } = minSec(ms);
+  return `${m}:${String(s).padStart(2, '0')}`;
 }

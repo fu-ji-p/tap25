@@ -12,6 +12,8 @@ export type CellView = {
   pressed?: boolean | null;
   /** 押せないマスにする（5×5 のしんけいすいじゃくの まん中など） */
   disabled?: boolean;
+  /** マスに設定する CSS カスタムプロパティ（スライドパズルの絵の位置など） */
+  vars?: Record<string, string>;
 };
 
 export type PulseKind = 'wrong' | 'tap';
@@ -24,6 +26,8 @@ export interface Board {
   reset(): void;
   /** 一時的な演出（不正解の揺れ、タップの手応え） */
   pulse(index: number, kind: PulseKind): void;
+  /** マス from にあったものが、マス to へすべって来たように見せる */
+  slide(to: number, from: number): void;
   /** true のあいだ、タップを受け付けない */
   setLocked(locked: boolean): void;
   dispose(): void;
@@ -115,6 +119,7 @@ export function createBoard(opts: {
     if (view.label !== undefined) label.textContent = view.label;
     if (view.state !== undefined) btn.dataset.state = view.state;
     if (view.disabled !== undefined) btn.disabled = view.disabled;
+    if (view.vars) for (const [k, v] of Object.entries(view.vars)) btn.style.setProperty(k, v);
     if (view.pressed !== undefined) {
       if (view.pressed === null) btn.removeAttribute('aria-pressed');
       else btn.setAttribute('aria-pressed', String(view.pressed));
@@ -130,6 +135,7 @@ export function createBoard(opts: {
       for (let i = 0; i < cellCount; i++) {
         setCell(i, { label: '', state: 'idle', pressed: null, disabled: false });
         cells[i]?.classList.remove('pulse-wrong', 'pulse-tap');
+        cells[i]?.removeAttribute('style');
       }
     },
     pulse(index, kind) {
@@ -147,6 +153,18 @@ export function createBoard(opts: {
           btn.classList.remove(cls);
           pulseTimers.delete(index);
         }, PULSE_MS[kind]),
+      );
+    },
+    slide(to, from) {
+      const a = cells[to];
+      const b = cells[from];
+      if (!a || !b || typeof a.animate !== 'function') return;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      a.animate(
+        [{ transform: `translate(${rb.left - ra.left}px, ${rb.top - ra.top}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 120, easing: 'ease-out' },
       );
     },
     setLocked(v) {
