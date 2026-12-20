@@ -11,6 +11,7 @@ const emptyBest = (): BestRecords => ({
   mathTouch: null,
   lightsOff: null,
   reverseMemory: null,
+  oddKanji: null,
 });
 
 /** 初期値 */
@@ -46,6 +47,7 @@ function parseBest(v: unknown): BestRecords {
     mathTouch: asRecord(b.mathTouch),
     lightsOff: asRecord(b.lightsOff),
     reverseMemory: asRecord(b.reverseMemory),
+    oddKanji: asRecord(b.oddKanji),
   };
 }
 

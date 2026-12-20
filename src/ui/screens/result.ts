@@ -14,8 +14,8 @@ export type ResultInfo = {
 };
 
 /** タイム（秒）とミス回数で記録するモード */
-const isTimeMiss = (mode: GameResult['mode']): mode is 'numberTouch' | 'stroop' | 'mathTouch' =>
-  mode === 'numberTouch' || mode === 'stroop' || mode === 'mathTouch';
+const isTimeMiss = (mode: GameResult['mode']): mode is 'numberTouch' | 'stroop' | 'mathTouch' | 'oddKanji' =>
+  mode === 'numberTouch' || mode === 'stroop' || mode === 'mathTouch' || mode === 'oddKanji';
 
 function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
@@ -31,6 +31,7 @@ export function recordOf(result: GameResult): number {
     case 'numberTouch':
     case 'stroop':
     case 'mathTouch':
+    case 'oddKanji':
       return result.timeMs;
     case 'concentration':
       return result.turns;

@@ -76,3 +76,6 @@ export const MATH_PENALTY_MS = 1000;
 
 /** ひかりけし：ヒントを使うたびに足す時間 */
 export const LIGHTS_HINT_PENALTY_MS = 10000;
+
+/** まちがいさがし：まちがえたときに足す時間 */
+export const ODD_KANJI_PENALTY_MS = 1000;

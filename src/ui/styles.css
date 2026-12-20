@@ -1362,3 +1362,85 @@ button {
     animation: none;
   }
 }
+
+/* ===== まちがいさがし（漢字は明朝体） ===== */
+:root {
+  --font-mincho: 'Hiragino Mincho ProN', 'Hiragino Mincho Pro', 'Yu Mincho', YuMincho, 'BIZ UDPMincho', 'BIZ UDMincho',
+    'Noto Serif JP', 'Noto Serif CJK JP', 'Source Han Serif JP', 'MS PMincho', 'MS Mincho', serif;
+}
+
+.cell[data-state='kanji'] {
+  background: #f7f3e8;
+  color: #1a1a1a;
+  border-color: #d9d1bc;
+  box-shadow: 0 4px 0 #b9ae93;
+  font-family: var(--font-mincho);
+  font-weight: 500;
+  /* 漢字は数字より大きめに */
+  font-size: min(calc(56cqmin / var(--size)), 72px);
+  font-variant-numeric: normal;
+}
+
+.kanji-card {
+  background: var(--surface);
+  color: var(--fg);
+  border: 3px solid var(--lit);
+  padding: 4px 18px 6px;
+  gap: 0;
+}
+
+.kanji-level {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.kanji-level small {
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+  font-weight: 700;
+}
+
+.kanji-ask {
+  font-size: clamp(1.05rem, min(5vw, 3.6vh), 1.5rem);
+  font-weight: 900;
+}
+
+.kanji-sample {
+  font-family: var(--font-mincho);
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+}
+
+.kanji-example {
+  font-family: var(--font-mincho);
+  font-size: 1.2rem;
+}
+
+.kanji-ask {
+  white-space: nowrap;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .kanji-card {
+    padding: 4px 10px 6px;
+  }
+
+  .kanji-ask {
+    font-size: 0.95rem;
+  }
+}
+
+/* 横持ち・せまい たて持ちで ステータスが 3 つのとき（タイム＋ほか 2 つ）：2 けた・3 けたの びょうも 枠に おさめる */
+@media (orientation: landscape) and (max-height: 560px), (max-width: 400px) {
+  .game-top .stats:has(> .stat:nth-child(3)) .stat {
+    padding: 2px 4px 4px;
+  }
+
+  .game-top .stats:has(> .stat:nth-child(3)) .stat.wide {
+    flex: 2;
+  }
+
+  .game-top .stats:has(> .stat:nth-child(3)) .stat-value {
+    font-size: 1.15rem;
+  }
+}

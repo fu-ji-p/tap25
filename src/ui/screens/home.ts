@@ -10,7 +10,8 @@ function bestText(mode: ModeId, best: BestRecords): string | null {
   switch (mode) {
     case 'numberTouch':
     case 'stroop':
-    case 'mathTouch': {
+    case 'mathTouch':
+    case 'oddKanji': {
       const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト ${formatSeconds(v)}びょう`;
     }
