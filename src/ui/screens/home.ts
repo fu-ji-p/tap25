@@ -8,8 +8,9 @@ import { Scope } from '../scope';
 
 function bestText(mode: ModeId, best: BestRecords): string | null {
   switch (mode) {
-    case 'numberTouch': {
-      const v = best.numberTouch;
+    case 'numberTouch':
+    case 'stroop': {
+      const v = best[mode];
       return v === null ? 'ベスト ー' : `ベスト ${formatSeconds(v)}びょう`;
     }
     case 'lightMemory':

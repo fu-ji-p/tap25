@@ -7,6 +7,7 @@ const emptyBest = (): BestRecords => ({
   shapeMemory: null,
   concentration: null,
   slidePuzzle: null,
+  stroop: null,
 });
 
 /** 初期値 */
@@ -38,6 +39,7 @@ function parseBest(v: unknown): BestRecords {
     shapeMemory: asRecord(b.shapeMemory),
     concentration: asRecord(b.concentration),
     slidePuzzle: asRecord(b.slidePuzzle),
+    stroop: asRecord(b.stroop),
   };
 }
 
@@ -124,7 +126,8 @@ export function applyRecord(
   mode: RecordMode,
   value: number,
 ): { data: SaveData; isNew: boolean } {
-  const valid = Number.isFinite(value) && (mode === 'numberTouch' || mode === 'slidePuzzle' ? value > 0 : value >= 1);
+  // タイム・てかずは 0 より大きく、レベルは 1 以上
+  const valid = Number.isFinite(value) && (lowerIsBetter(mode) ? value > 0 : value >= 1);
   if (!valid || !isBetter(mode, value, data.best[difficulty][mode])) return { data, isNew: false };
   return {
     data: { ...data, best: { ...data.best, [difficulty]: { ...data.best[difficulty], [mode]: value } } },

@@ -1,11 +1,14 @@
 /** アプリ名（ここ 1 か所で管理する） */
 export const APP_NAME = 'タップ25';
 
-/** 難易度ごとの盤面（一辺のマス数）と、かたちきおくの点灯数の上限（盤面の約 6 割） */
+/**
+ * 難易度ごとの盤面（一辺のマス数）、かたちきおくの点灯数の上限（盤面の約 6 割）、
+ * いろよみで使う色の数（STROOP_COLORS の先頭から）
+ */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4 },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5 },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6 },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;
@@ -44,3 +47,22 @@ export const SHAPE_MEMORY_OFFSET = 2;
 
 /** しんけいすいじゃく：そろわなかった 2 枚を表にしておく時間（次のタップで すぐ裏返る） */
 export const CONCENTRATION_MISMATCH_MS = 1000;
+
+/** いろよみ：使う色（名前はひらがな。マスと文字の色は同じ値を使う） */
+export const STROOP_COLORS = [
+  { name: 'あか', hex: '#e53935' },
+  { name: 'あお', hex: '#1e6fe0' },
+  { name: 'きいろ', hex: '#fdd835' },
+  { name: 'みどり', hex: '#2e9e4f' },
+  { name: 'むらさき', hex: '#8e44c9' },
+  { name: 'ちゃいろ', hex: '#8d5a2b' },
+] as const;
+
+/** いろよみ：1 回の問題数 */
+export const STROOP_QUESTIONS = 20;
+
+/** いろよみ：そのうち、文字の意味と色が同じ問題の数 */
+export const STROOP_CONGRUENT = 4;
+
+/** いろよみ：まちがえたときに足す時間 */
+export const STROOP_PENALTY_MS = 1000;

@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000 },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000 },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -58,9 +58,9 @@ describe('parseSave', () => {
     expect(parseSave(JSON.stringify(v20))).toEqual({
       ...v20,
       best: {
-        easy: { ...v20.best.easy, concentration: null, slidePuzzle: null },
-        normal: { ...v20.best.normal, concentration: null, slidePuzzle: null },
-        hard: { ...v20.best.hard, concentration: null, slidePuzzle: null },
+        easy: { ...empty, ...v20.best.easy },
+        normal: { ...empty, ...v20.best.normal },
+        hard: { ...empty, ...v20.best.hard },
       },
     });
   });
@@ -159,6 +159,17 @@ describe('records', () => {
     expect(applyRecord(r.data, 'normal', 'slidePuzzle', 310000).isNew).toBe(false);
     expect(applyRecord(r.data, 'normal', 'slidePuzzle', 250000).isNew).toBe(true);
     expect(applyRecord(defaultSave(), 'normal', 'slidePuzzle', 0).isNew).toBe(false);
+  });
+
+  it('いろよみは タイムが短いほど良い。ほかの記録は消えない', () => {
+    let d = applyRecord(defaultSave(), 'hard', 'numberTouch', 30000).data;
+    const r = applyRecord(d, 'hard', 'stroop', 25000);
+    expect(r.isNew).toBe(true);
+    d = r.data;
+    expect(d.best.hard).toEqual({ ...empty, numberTouch: 30000, stroop: 25000 });
+    expect(applyRecord(d, 'hard', 'stroop', 26000).isNew).toBe(false);
+    expect(applyRecord(d, 'hard', 'stroop', 24000).isNew).toBe(true);
+    expect(applyRecord(defaultSave(), 'hard', 'stroop', 0).isNew).toBe(false);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

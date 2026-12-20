@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -15,6 +15,7 @@ export type BestRecords = {
   shapeMemory: number | null; // レベル
   concentration: number | null; // てかず（2.1.0 で追加）
   slidePuzzle: number | null; // ミリ秒（2.2.0 で追加）
+  stroop: number | null; // ミリ秒（2.3.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -27,7 +28,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -44,7 +45,8 @@ export type CellState =
   | 'paired' // しんけいすいじゃく：そろった
   | 'blank' // 使わないマス（5×5 のしんけいすいじゃくの まん中）
   | 'tile' // スライドパズル：絵のタイル
-  | 'hole'; // スライドパズル：空きマス
+  | 'hole' // スライドパズル：空きマス
+  | 'paint'; // いろよみ：色のマス（色は --paint）
 
 /** 1 回のプレイ結果 */
 export type GameResult =
@@ -52,4 +54,5 @@ export type GameResult =
   | { mode: 'lightMemory'; difficulty: Difficulty; level: number }
   | { mode: 'shapeMemory'; difficulty: Difficulty; level: number }
   | { mode: 'concentration'; difficulty: Difficulty; turns: number; timeMs: number }
-  | { mode: 'slidePuzzle'; difficulty: Difficulty; timeMs: number; moves: number };
+  | { mode: 'slidePuzzle'; difficulty: Difficulty; timeMs: number; moves: number }
+  | { mode: 'stroop'; difficulty: Difficulty; timeMs: number; misses: number };

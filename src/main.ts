@@ -7,6 +7,7 @@ import { createLightMemoryGame } from './ui/modes/lightMemoryGame';
 import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
 import { createConcentrationGame } from './ui/modes/concentrationGame';
 import { createSlidePuzzleGame } from './ui/modes/slidePuzzleGame';
+import { createStroopGame } from './ui/modes/stroopGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult, recordOf } from './ui/screens/result';
@@ -85,6 +86,15 @@ const nav: Nav = {
           difficulty,
           onQuit: () => nav.home(),
           onFinish: (o) => nav.result({ mode: 'slidePuzzle', difficulty, ...o }),
+        }),
+      );
+    } else if (mode === 'stroop') {
+      mount(
+        createStroopGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'stroop', difficulty, ...o }),
         }),
       );
     } else {
