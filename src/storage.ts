@@ -8,6 +8,7 @@ const emptyBest = (): BestRecords => ({
   concentration: null,
   slidePuzzle: null,
   stroop: null,
+  mathTouch: null,
 });
 
 /** 初期値 */
@@ -40,6 +41,7 @@ function parseBest(v: unknown): BestRecords {
     concentration: asRecord(b.concentration),
     slidePuzzle: asRecord(b.slidePuzzle),
     stroop: asRecord(b.stroop),
+    mathTouch: asRecord(b.mathTouch),
   };
 }
 

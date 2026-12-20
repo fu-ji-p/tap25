@@ -15,7 +15,7 @@ function wordCard(word: number, ink: number, opts: { small?: boolean } = {}): HT
   const name = colorOf(word).name;
   return h(
     'div',
-    { class: `stroop-card${opts.small ? ' small' : ''}`, 'aria-label': `「${name}」という もじ。もじの いろは ${colorOf(ink).name}` },
+    { class: `prompt-card stroop-card${opts.small ? ' small' : ''}`, 'aria-label': `「${name}」という もじ。もじの いろは ${colorOf(ink).name}` },
     h('span', { class: 'stroop-word', style: `color:${colorOf(ink).hex}`, 'aria-hidden': 'true', text: name }),
   );
 }

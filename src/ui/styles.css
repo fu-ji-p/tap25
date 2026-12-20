@@ -1228,7 +1228,7 @@ button {
   justify-content: center;
 }
 
-.stroop-card {
+.prompt-card {
   display: inline-grid;
   place-items: center;
   min-width: 8.5em;
@@ -1262,12 +1262,12 @@ button {
   -webkit-text-stroke-width: 1px;
 }
 
-/* いろよみ中は盤面を大きく：空のメッセージ欄の高さを詰める */
-.screen.game:has(.stroop-card:not(.small)) .game-bottom {
+/* 盤面の上に問題があるあいだは盤面を大きく：空のメッセージ欄の高さを詰める */
+.screen.game:has(.prompt-card:not(.small)) .game-bottom {
   min-height: 0;
 }
 
-.screen.game:has(.stroop-card:not(.small)) .game-message:empty {
+.screen.game:has(.prompt-card:not(.small)) .game-message:empty {
   min-height: 0;
 }
 
@@ -1313,4 +1313,30 @@ button {
   .prompt-slot {
     grid-area: prompt;
   }
+}
+
+/* ===== けいさんタッチ ===== */
+.math-card {
+  background: var(--surface);
+  color: var(--fg);
+  border: 3px solid var(--lit);
+}
+
+.math-expr {
+  font-size: clamp(1.6rem, min(9vw, 6.5vh), 3rem);
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.math-expr .math-eq {
+  color: var(--lit);
+  margin-left: 0.3em;
+}
+
+.math-kinds {
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+  white-space: pre;
 }

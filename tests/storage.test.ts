@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000 },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -170,6 +170,18 @@ describe('records', () => {
     expect(applyRecord(d, 'hard', 'stroop', 26000).isNew).toBe(false);
     expect(applyRecord(d, 'hard', 'stroop', 24000).isNew).toBe(true);
     expect(applyRecord(defaultSave(), 'hard', 'stroop', 0).isNew).toBe(false);
+  });
+
+  it('けいさんタッチは タイムが短いほど良い。2.3 のデータ（mathTouch なし）も そのまま読める', () => {
+    const v23 = parseSave(
+      JSON.stringify({ version: 2, best: { easy: { stroop: 20000 } }, settings: { sound: true, vibration: true, difficulty: 'easy' } }),
+    );
+    expect(v23.best.easy).toEqual({ ...empty, stroop: 20000 });
+    const r = applyRecord(v23, 'easy', 'mathTouch', 30000);
+    expect(r.isNew).toBe(true);
+    expect(r.data.best.easy).toEqual({ ...empty, stroop: 20000, mathTouch: 30000 });
+    expect(applyRecord(r.data, 'easy', 'mathTouch', 31000).isNew).toBe(false);
+    expect(applyRecord(r.data, 'easy', 'mathTouch', 29000).isNew).toBe(true);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

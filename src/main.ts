@@ -8,6 +8,7 @@ import { createShapeMemoryGame } from './ui/modes/shapeMemoryGame';
 import { createConcentrationGame } from './ui/modes/concentrationGame';
 import { createSlidePuzzleGame } from './ui/modes/slidePuzzleGame';
 import { createStroopGame } from './ui/modes/stroopGame';
+import { createMathTouchGame } from './ui/modes/mathTouchGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult, recordOf } from './ui/screens/result';
@@ -95,6 +96,15 @@ const nav: Nav = {
           difficulty,
           onQuit: () => nav.home(),
           onFinish: (o) => nav.result({ mode: 'stroop', difficulty, ...o }),
+        }),
+      );
+    } else if (mode === 'mathTouch') {
+      mount(
+        createMathTouchGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'mathTouch', difficulty, ...o }),
         }),
       );
     } else {

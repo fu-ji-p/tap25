@@ -3,12 +3,12 @@ export const APP_NAME = 'タップ25';
 
 /**
  * 難易度ごとの盤面（一辺のマス数）、かたちきおくの点灯数の上限（盤面の約 6 割）、
- * いろよみで使う色の数（STROOP_COLORS の先頭から）
+ * いろよみで使う色の数（STROOP_COLORS の先頭から）、けいさんタッチで出す計算の種類
  */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'] },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'] },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'] },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;
@@ -66,3 +66,9 @@ export const STROOP_CONGRUENT = 4;
 
 /** いろよみ：まちがえたときに足す時間 */
 export const STROOP_PENALTY_MS = 1000;
+
+/** けいさんタッチ：1 回の問題数 */
+export const MATH_QUESTIONS = 20;
+
+/** けいさんタッチ：まちがえたときに足す時間 */
+export const MATH_PENALTY_MS = 1000;

@@ -13,9 +13,13 @@ export type ResultInfo = {
   isNew: boolean;
 };
 
+/** タイム（秒）とミス回数で記録するモード */
+const isTimeMiss = (mode: GameResult['mode']): mode is 'numberTouch' | 'stroop' | 'mathTouch' =>
+  mode === 'numberTouch' || mode === 'stroop' || mode === 'mathTouch';
+
 function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
-  if (mode === 'numberTouch' || mode === 'stroop') return `${formatSeconds(value)} びょう`;
+  if (isTimeMiss(mode)) return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
   if (mode === 'slidePuzzle') return formatMinSec(value);
   return `レベル ${value}`;
@@ -26,6 +30,7 @@ export function recordOf(result: GameResult): number {
   switch (result.mode) {
     case 'numberTouch':
     case 'stroop':
+    case 'mathTouch':
       return result.timeMs;
     case 'concentration':
       return result.turns;
@@ -37,7 +42,7 @@ export function recordOf(result: GameResult): number {
 }
 
 function resultSub(result: GameResult): string | null {
-  if (result.mode === 'numberTouch' || result.mode === 'stroop') return `ミス ${result.misses}かい`;
+  if ('misses' in result) return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
   if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
   return null;
@@ -46,7 +51,7 @@ function resultSub(result: GameResult): string | null {
 /** 大きな記録表示（単位は小さく、折り返さない） */
 function recordValue(mode: GameResult['mode'], value: number | null): HTMLElement {
   if (value === null) return h('p', { class: 'result-value', text: 'ー' });
-  if (mode === 'numberTouch' || mode === 'stroop')
+  if (isTimeMiss(mode))
     return h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }));
   if (mode === 'concentration')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
