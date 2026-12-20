@@ -42,3 +42,52 @@ describe('speechToKana', () => {
     expect(candidatesFrom(['鬱金香'], SURFACE, (w) => checkWord(s, w, new Set()))).toEqual([]);
   });
 });
+
+describe('speechToKana：結果の中から 単語を拾い出す', () => {
+  const board = (startChar: string, bombs: number[] = []) => {
+    const b = Array<boolean>(9).fill(false);
+    for (const i of bombs) b[i] = true;
+    return { side: 3, cellCount: 9, bombs: b, startChar };
+  };
+  const DICT = new Set(['うさぎ', 'うさ', 'うま', 'りんご', 'さぎ', 'えっと']);
+  const run = (alts: string[], startChar: string, bombs: number[] = []) => {
+    const s = createShiritori(board(startChar, bombs));
+    return candidatesFrom(alts, SURFACE, (w) => checkWord(s, w, DICT), (w) => DICT.has(w));
+  };
+
+  it('「えっとうさぎ」から「うさぎ」を拾う（長い単語が先）', () => {
+    const list = run(['えっとうさぎ'], 'う');
+    expect(list[0]).toMatchObject({ word: 'うさぎ', check: { ok: true } });
+    expect(list.filter((c) => c.check.ok).map((c) => c.word)).toEqual(['うさぎ', 'うさ']);
+  });
+
+  it('漢字まじりの結果からも拾う（「えっと林檎です」→「りんご」）', () => {
+    const list = run(['えっと林檎です'], 'り');
+    expect(list[0]).toMatchObject({ word: 'りんご', check: { ok: true } });
+  });
+
+  it('つながらない文字で始まる単語は 拾わない', () => {
+    const list = run(['えっとうさぎ'], 'う');
+    expect(list.map((c) => c.word)).not.toContain('さぎ');
+    expect(list.map((c) => c.word)).not.toContain('えっと');
+  });
+
+  it('結果まるごとで置けるなら 拾い出しはしない', () => {
+    const list = run(['うさぎ'], 'う');
+    expect(list.map((c) => c.word)).toEqual(['うさぎ']);
+  });
+
+  it('拾った単語が ばくだんに止まるなら、その理由を先に出す', () => {
+    // うさぎ は 0〜2（2 が ばくだん）、うさ は 0〜1
+    const list = run(['えっとうさぎ'], 'う', [2]);
+    expect(list[0]).toMatchObject({ word: 'うさ', check: { ok: true } });
+    const onlyBomb = run(['えっとうさぎだよ'], 'う', [1, 2]);
+    expect(onlyBomb[0]).toMatchObject({ word: 'うさぎ', check: { ok: false, reason: 'bomb' } });
+  });
+
+  it('辞書を渡さなければ（文字入力）拾い出しはしない', () => {
+    const s = createShiritori(board('う'));
+    const list = candidatesFrom(['えっとうさぎ'], SURFACE, (w) => checkWord(s, w, DICT));
+    expect(list.map((c) => c.word)).toEqual(['えっとうさぎ']);
+  });
+});

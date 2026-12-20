@@ -1647,6 +1647,14 @@ button {
 }
 
 .mic-btn.listening {
+  /* マイクの じゅんびちゅう：まだ 話さないでね（灰色で 止まったまま） */
+  background: var(--surface);
+  color: var(--fg-muted);
+  border-color: var(--line);
+  box-shadow: 0 6px 0 var(--line);
+}
+
+.mic-btn.listening.ready {
   background: var(--bad);
   color: var(--bad-fg);
   border-color: #ffd0d0;

@@ -95,3 +95,5 @@ export const SHIRITORI_PLAYERS = { min: 2, max: 7 } as const;
 export const SHIRITORI_NAME_MAX = 8;
 /** ばくだんしりとり：聞き取りを始めてから、結果もエラーも来ないときに止めるまでの時間 */
 export const SPEECH_WATCHDOG_MS = 10_000;
+/** audiostart が来ない端末で「どうぞ」を出すまでの時間（ミリ秒） */
+export const SPEECH_READY_FALLBACK_MS = 700;

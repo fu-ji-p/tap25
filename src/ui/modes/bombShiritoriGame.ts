@@ -23,6 +23,11 @@ import { createGameShell, type GameShell } from '../screens/game';
 import { loadShiritoriDict, type ShiritoriDict } from '../shiritoriDict';
 import { createListener, speechAvailable, speechErrorInfo, type Listener } from '../speech';
 
+/** メッセージで見せる ことばの 文字数の上限（「〇〇と きこえたけど」など） */
+const HEARD_MAX = 10;
+/** 長い ことばは メッセージが あふれないよう 縮める */
+const shorten = (t: string): string => (t.length > HEARD_MAX ? `${t.slice(0, HEARD_MAX)}…` : t);
+
 export type ShiritoriOutcome = {
   outcome: 'clear' | 'timeup' | 'giveup';
   timeMs: number;
@@ -81,6 +86,8 @@ export function createBombShiritoriGame(opts: {
   let choices: Candidate[] = [];
   let pendingWord: string | null = null;
   let silentFails = 0;
+  /** 聞き取り中に マイクが 音を拾い始めたか（それまでは「じゅんびちゅう」） */
+  let micReady = false;
 
   let listener: Listener | null = speechAvailable() ? createListener() : null;
   let keyboard = listener === null;
@@ -160,16 +167,18 @@ export function createBombShiritoriGame(opts: {
 
   const micButton = () => {
     const listening = phase === 'listening';
+    const icon = !listening ? '🎤' : micReady ? '◉' : '…';
+    const label = !listening ? 'はなす' : micReady ? 'どうぞ！' : 'まってね';
     return button(
       h(
         'span',
         { class: 'mic-body' },
-        h('span', { class: 'mic-icon', 'aria-hidden': 'true', text: listening ? '◉' : '🎤' }),
-        h('span', { class: 'mic-label', text: listening ? 'きいてるよ…' : 'はなす' }),
+        h('span', { class: 'mic-icon', 'aria-hidden': 'true', text: icon }),
+        h('span', { class: 'mic-label', text: label }),
       ),
       () => listen(),
       {
-        class: `mic-btn${listening ? ' listening' : ''}`,
+        class: `mic-btn${listening ? ' listening' : ''}${listening && micReady ? ' ready' : ''}`,
         'aria-label': listening ? 'ききとりを やめる' : 'マイクで はなす',
       },
     );
@@ -273,7 +282,14 @@ export function createBombShiritoriGame(opts: {
     if (phase !== 'ready') return;
     preview = null;
     paint();
+    micReady = false;
     const started = listener.start({
+      onReady: () => {
+        if (finished || phase !== 'listening') return;
+        micReady = true;
+        shell.setMessage('どうぞ！ ことばを いってね', 'good');
+        renderControls();
+      },
       onInterim: (t) => setInterim(t),
       onDone: (alts, error) => {
         phase = 'ready';
@@ -301,7 +317,7 @@ export function createBombShiritoriGame(opts: {
     });
     if (!started) return switchToKeyboard('マイクが つかえないよ。もじで いれてね');
     phase = 'listening';
-    shell.setMessage('きいてるよ… ことばを いってね');
+    shell.setMessage('マイクの じゅんびちゅう… まってね');
     renderControls();
   }
 
@@ -310,7 +326,13 @@ export function createBombShiritoriGame(opts: {
     if (!state || !dict || finished) return;
     const s = state;
     const d = dict;
-    const list = candidatesFrom(alts, d.surface, (w) => checkWord(s, w, d.words));
+    // 声のときは「えっと うさぎ」のような結果からも 単語を拾い出す
+    const list = candidatesFrom(
+      alts,
+      d.surface,
+      (w) => checkWord(s, w, d.words),
+      typed ? undefined : (w) => d.words.has(w),
+    );
     const ok = list.filter((c) => c.check.ok);
     const first = ok[0];
     if (ok.length === 1 && first?.check.ok) {
@@ -323,7 +345,15 @@ export function createBombShiritoriGame(opts: {
     } else if (list[0]) {
       reject(list[0]);
     } else {
-      shell.setMessage(typed ? 'ひらがなで いれてね' : 'ききとれなかったよ。もういちど いってね', 'bad');
+      const heard = typed ? '' : cleanTranscript(alts[0] ?? '');
+      shell.setMessage(
+        typed
+          ? 'ひらがなで いれてね'
+          : heard
+            ? `「${shorten(heard)}」と きこえたけど、よめなかったよ。もういちど いってね`
+            : 'ききとれなかったよ。もういちど いってね',
+        'bad',
+      );
       phase = 'ready';
       renderControls(typed);
     }
@@ -345,7 +375,7 @@ export function createBombShiritoriGame(opts: {
       preview = c.check;
       paint();
     }
-    shell.setMessage(ngMessage(reason, c.word, state.nextChar), 'bad');
+    shell.setMessage(ngMessage(reason, shorten(c.word), state.nextChar), 'bad');
     if (reason === 'bomb') {
       feedback.bomb();
       board.pulse(pathToGrid(side, c.check.to), 'wrong');

@@ -1,4 +1,4 @@
-import { SPEECH_WATCHDOG_MS } from '../config';
+import { SPEECH_READY_FALLBACK_MS, SPEECH_WATCHDOG_MS } from '../config';
 
 /**
  * ブラウザ標準の音声認識（Web Speech API）の薄いラッパー。
@@ -16,6 +16,8 @@ interface Recognition {
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((e: RecognitionEvent) => void) | null;
+  onstart: (() => void) | null;
+  onaudiostart: (() => void) | null;
   onerror: ((e: RecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -34,6 +36,8 @@ function recognitionCtor(): RecognitionCtor | null {
 export const speechAvailable = (): boolean => recognitionCtor() !== null;
 
 export type ListenHandlers = {
+  /** マイクが 音を拾い始めた（ここから話してもらう）。早く話すと 最初の音が欠けるため */
+  onReady?(): void;
   /** 途中の結果（薄く表示する） */
   onInterim(text: string): void;
   /** 聞き取りが終わった。alternatives は 確定した結果の候補（最大 5 件、なければ空）、error は エラーの種類 */
@@ -74,6 +78,14 @@ export function createListener(): Listener | null {
       let error: string | null = null;
       let done = false;
       let gotSomething = false;
+      let ready = false;
+      let readyFallback = 0;
+      const markReady = () => {
+        if (ready || done) return;
+        ready = true;
+        window.clearTimeout(readyFallback);
+        handlers.onReady?.();
+      };
       // 結果もエラーも来ないまま止まってしまう端末のために、時間で打ち切る
       const watchdog = window.setTimeout(() => {
         if (!gotSomething) {
@@ -90,6 +102,7 @@ export function createListener(): Listener | null {
         if (done) return;
         done = true;
         window.clearTimeout(watchdog);
+        window.clearTimeout(readyFallback);
         current = null;
         finish = null;
         handlers.onDone(alts, alts.length > 0 ? null : error);
@@ -99,8 +112,14 @@ export function createListener(): Listener | null {
         error = e;
         end();
       };
+      // ふつうは audiostart で「どうぞ」。来ない端末のために start のあと少し待って出す
+      rec.onaudiostart = markReady;
+      rec.onstart = () => {
+        readyFallback = window.setTimeout(markReady, SPEECH_READY_FALLBACK_MS);
+      };
       rec.onresult = (e) => {
         gotSomething = true;
+        markReady();
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const r = e.results[i];
           if (!r) continue;
