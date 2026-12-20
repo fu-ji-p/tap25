@@ -9,6 +9,7 @@ import {
   findSolution,
   isPlayable,
   nextCharAfter,
+  nextFrom,
   ngMessage,
   pathToGrid,
   placeBombs,
@@ -32,7 +33,7 @@ const BOARD: BombBoard = {
   bombs: [false, false, true, false, false, false, true, false, false, false],
   startChar: 'り',
 };
-const SMALL = new Set(['りかん', 'かし', 'りんご', 'りす', 'りか', 'すいか', 'かかし', 'しまうま', 'きしゃ', 'やかん', 'みーてぃんぐ', 'すとーぶ', 'すー', 'りすく', 'くじら', 'らっぱ']);
+const SMALL = new Set(['りかん', 'かし', 'りんご', 'りす', 'りか', 'すいか', 'かかし', 'しまうま', 'きしゃ', 'やかん', 'やま', 'みーてぃんぐ', 'すとーぶ', 'すー', 'りすく', 'くじら', 'らっぱ', 'うんどう', 'うさぎ', 'ぎんこう']);
 
 function place(s: ShiritoriState, w: string): ShiritoriState {
   const c = checkWord(s, w, SMALL);
@@ -56,6 +57,30 @@ describe('ばくだんしりとり：もじの あつかい', () => {
     expect(nextCharAfter('ぶぶ')).toBe('ぶ'); // 濁点は区別する
   });
 
+  it('つながる文字は 前の単語の最後のマスに重なる（うんどう＋うさぎ＝うんどうさぎ）', () => {
+    let s = createShiritori({ side: 0, cellCount: 20, bombs: Array(20).fill(false), startChar: 'う' });
+    expect(nextFrom(s)).toBe(0);
+    s = place(s, 'うんどう'); // 0-3
+    expect(s.filled).toBe(4);
+    expect(nextFrom(s)).toBe(3);
+    const c = checkWord(s, 'うさぎ', SMALL);
+    expect(c).toMatchObject({ ok: true, from: 3, to: 5 });
+    s = placeWord(s, c as WordCheck & { ok: true });
+    expect(s.filled).toBe(6); // う・ん・ど・う・さ・ぎ
+    expect(remainingCells(s)).toBe(14);
+    expect(s.words.map((w) => [w.from, w.to])).toEqual([
+      [0, 3],
+      [3, 5],
+    ]);
+  });
+
+  it('小さい文字で終わったときも 同じマスに重ねる（きしゃ＋やま は 4 マス）', () => {
+    let s = createShiritori({ side: 0, cellCount: 20, bombs: Array(20).fill(false), startChar: 'き' });
+    s = place(s, 'きしゃ'); // 0-2
+    expect(s.nextChar).toBe('や');
+    expect(checkWord(s, 'やま', SMALL)).toMatchObject({ ok: true, from: 2, to: 3 });
+  });
+
   it('一本道は へびのように折り返す', () => {
     expect([0, 1, 2, 3, 4, 5].map((k) => pathToGrid(3, k))).toEqual([0, 1, 2, 5, 4, 3]);
     expect(pathToGrid(3, 8)).toBe(8);
@@ -68,7 +93,7 @@ describe('ばくだんしりとり：おけるか どうか', () => {
     // 「りす」は 0〜1、OK。「りか」も同じ。3 文字だと 2 マス目（ばくだん）で止まる
     expect(checkWord(s, 'りかん', SMALL)).toMatchObject({ ok: false, reason: 'endsN' });
     const s1 = place(s, 'りす'); // 0-1
-    expect(checkWord(s1, 'すいか', SMALL)).toMatchObject({ ok: true, from: 2, to: 4 }); // 2 を通過、4 で止まる
+    expect(checkWord(s1, 'すいか', SMALL)).toMatchObject({ ok: true, from: 1, to: 3 }); // 1 に重ねて 2 を通過、3 で止まる
     expect(checkWord(s1, 'すー', SMALL)).toMatchObject({ ok: false, reason: 'endsLong' });
     const s2 = createShiritori({ ...BOARD, startChar: 'り' });
     expect(checkWord(s2, 'りすく', SMALL)).toMatchObject({ ok: false, reason: 'bomb', to: 2 });
@@ -77,16 +102,16 @@ describe('ばくだんしりとり：おけるか どうか', () => {
   it('ゴール越え → NG、ぴったり → クリア', () => {
     let s = createShiritori(BOARD);
     s = place(s, 'りす'); // 0-1
-    s = place(s, 'すいか'); // 2-4
-    expect(checkWord(s, 'かし', SMALL)).toMatchObject({ ok: false, reason: 'bomb', to: 6 }); // 6 は ばくだん
-    expect(checkWord(s, 'かかし', SMALL)).toMatchObject({ ok: true, to: 7 }); // 6 を通過
-    expect(checkWord(s, 'かかしかかし', new Set(['かかしかかし']))).toMatchObject({ ok: false, reason: 'overGoal' });
-    const end = checkWord(s, 'かかしまう', new Set(['かかしまう']));
-    expect(end).toMatchObject({ ok: true, from: 5, to: 9, cleared: true });
+    s = place(s, 'すいか'); // 1-3
+    expect(checkWord(s, 'かかしま', new Set(['かかしま']))).toMatchObject({ ok: false, reason: 'bomb', to: 6 }); // 6 は ばくだん
+    expect(checkWord(s, 'かかし', SMALL)).toMatchObject({ ok: true, from: 3, to: 5 });
+    expect(checkWord(s, 'かかしまうまうま', new Set(['かかしまうまうま']))).toMatchObject({ ok: false, reason: 'overGoal' });
+    const end = checkWord(s, 'かかしまうまう', new Set(['かかしまうまう'])); // 3-9、6 を通過
+    expect(end).toMatchObject({ ok: true, from: 3, to: 9, cleared: true });
     const done = placeWord(s, end as WordCheck & { ok: true });
     expect(done.cleared).toBe(true);
     expect(remainingCells(done)).toBe(0);
-    expect(done.words.map((w) => w.word)).toEqual(['りす', 'すいか', 'かかしまう']);
+    expect(done.words.map((w) => w.word)).toEqual(['りす', 'すいか', 'かかしまうまう']);
   });
 
   it('「ん」「ー」で終わる・辞書にない・使用済み・1 文字・つながらない は それぞれの理由で NG', () => {
@@ -168,7 +193,8 @@ describe('ばくだんしりとり：盤面づくり', () => {
 
   it('解けない盤面は null（ゴールの文字数に合う単語がない）', () => {
     const tiny = buildWordIndex(['りす', 'すいか']);
-    expect(findSolution({ cellCount: 6, bombs: Array(6).fill(false), startChar: 'り' }, tiny)).toBeNull();
-    expect(findSolution({ cellCount: 5, bombs: Array(5).fill(false), startChar: 'り' }, tiny)).toEqual(['りす', 'すいか']);
+    expect(findSolution({ cellCount: 5, bombs: Array(5).fill(false), startChar: 'り' }, tiny)).toBeNull();
+    // りす（0-1）＋ すいか（1-3）で 4 マス
+    expect(findSolution({ cellCount: 4, bombs: Array(4).fill(false), startChar: 'り' }, tiny)).toEqual(['りす', 'すいか']);
   });
 });

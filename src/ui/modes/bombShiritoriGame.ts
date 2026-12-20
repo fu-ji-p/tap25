@@ -96,8 +96,14 @@ export function createBombShiritoriGame(opts: {
     const n = state.board.cellCount;
     const chars: (string | null)[] = Array<string | null>(n).fill(null);
     const wordOf: number[] = Array<number>(n).fill(-1);
+    const joint: boolean[] = Array<boolean>(n).fill(false);
     state.words.forEach((w, wi) => {
       for (let k = w.from; k <= w.to; k++) {
+        // つながる文字のマスは 前の単語の文字のまま（「きしゃ」→「やま」なら「ゃ」）
+        if (chars[k] !== null) {
+          joint[k] = true;
+          continue;
+        }
         chars[k] = w.word[k - w.from] ?? '';
         wordOf[k] = wi;
       }
@@ -109,10 +115,12 @@ export function createBombShiritoriGame(opts: {
       let ch = chars[k];
       let st: CellState;
       const wi = wordOf[k] ?? -1;
-      if (wi >= 0) st = wi % 2 === 0 ? 'word-a' : 'word-b';
+      if (joint[k]) st = 'word-joint';
+      else if (wi >= 0) st = wi % 2 === 0 ? 'word-a' : 'word-b';
       else st = bomb ? 'bomb' : goal ? 'goal' : 'idle';
-      if (preview && ch === null && k >= preview.from && k <= Math.min(preview.to, n - 1)) {
-        ch = preview.word[k - preview.from] ?? '';
+      if (preview && k >= preview.from && k <= Math.min(preview.to, n - 1)) {
+        // つながる文字のマス（もう うまっている）は 文字を変えずに 枠だけ つける
+        if (ch === null) ch = preview.word[k - preview.from] ?? '';
         const end = k === preview.to;
         if (preview.ok) st = end ? 'preview-end' : 'preview';
         else st = preview.reason === 'overGoal' || end ? 'preview-bad' : 'preview';
@@ -508,6 +516,7 @@ export function createBombShiritoriGame(opts: {
             'div',
             { class: 'stroop-intro shiritori-intro' },
             h('p', {}, h('strong', { class: 'shiritori-char', text: `「${s.board.startChar}」` }), 'から しりとりで マスを うめよう'),
+            h('p', {}, 'つながる もじは おなじ マスに かさなるよ（うんどう → うさぎ ＝ うんどうさぎ）'),
             h('p', {}, '🏁 ゴールに ', h('strong', { text: 'ぴったり' }), ' とまったら クリア'),
             h('p', {}, '💣 で とまる ことば、「ん」「ー」で おわる ことばは ダメ'),
             h('p', { class: 'math-kinds', text: `じかんは ${min}ぷん` }),

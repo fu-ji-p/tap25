@@ -1931,3 +1931,10 @@ button {
 .shiritori-controls {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* つながる文字のマス（前の単語と次の単語が重なる）は 2 色で */
+.cell[data-state='word-joint'] {
+  background: linear-gradient(135deg, #3b6fd8 0 50%, #8a4fd0 50% 100%);
+  color: #fff;
+  box-shadow: 0 4px 0 #3a2f8c;
+}

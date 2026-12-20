@@ -59,6 +59,7 @@ export type CellState =
   | 'goal' // ばくだんしりとり：まだ うまっていない ゴール
   | 'word-a' // ばくだんしりとり：置いた単語（1 つおきに色をかえる）
   | 'word-b'
+  | 'word-joint'
   | 'preview' // ばくだんしりとり：置く前の見本
   | 'preview-end' // ばくだんしりとり：見本の最後の文字
   | 'preview-bad'; // ばくだんしりとり：置けない見本（ばくだん・ゴール越え）

@@ -3,6 +3,7 @@ import { randInt, shuffle, type Rng } from './rng';
 /**
  * ばくだんしりとり。マスが一本道（へびのように折り返す）につながった盤面を、
  * しりとりの単語で 1 文字 1 マスずつ埋め、ゴールのマスに ぴったり止まればクリア。
+ * つながる文字は 前の単語の最後のマスに重ねる（「うんどう」→「うさぎ」は「うんどうさぎ」で 6 マス）。
  * 単語の最後の文字が ばくだんマスに止まる単語は使えない（途中で通るのは OK）。
  */
 
@@ -82,7 +83,7 @@ export type PlacedWord = {
 export type ShiritoriState = {
   readonly board: BombBoard;
   readonly words: readonly PlacedWord[];
-  /** うまっているマスの数 */
+  /** うまっているマスの数（つながる文字は重なるので、単語の文字数の合計より少ない） */
   readonly filled: number;
   readonly nextChar: string;
   readonly used: ReadonlySet<string>;
@@ -116,7 +117,7 @@ export type WordSet = { has(word: string): boolean };
  */
 export function checkWord(s: ShiritoriState, raw: string, dict: WordSet, opts: { allowUnknown?: boolean } = {}): WordCheck {
   const word = toHiragana(raw.trim());
-  const from = s.filled;
+  const from = nextFrom(s);
   const to = from + word.length - 1;
   const ng = (reason: NgReason): WordCheck => ({ ok: false, reason, word, from, to });
   if (!word || !isKanaWord(word)) return ng('notKana');
@@ -131,9 +132,12 @@ export function checkWord(s: ShiritoriState, raw: string, dict: WordSet, opts: {
   return { ok: true, word, from, to, cleared: to === s.board.cellCount - 1 };
 }
 
+/** 次の単語が始まるマス。2 つ目からは 前の単語の最後のマスに重ねる */
+export const nextFrom = (s: ShiritoriState): number => (s.words.length === 0 ? 0 : s.filled - 1);
+
 /** checkWord で ok だった単語を置く */
 export function placeWord(s: ShiritoriState, check: WordCheck & { ok: true }, player?: number): ShiritoriState {
-  if (s.cleared || check.from !== s.filled) return s;
+  if (s.cleared || check.from !== nextFrom(s)) return s;
   const used = new Set(s.used);
   used.add(check.word);
   const placed: PlacedWord = player === undefined ? { word: check.word, from: check.from, to: check.to } : { word: check.word, from: check.from, to: check.to, player };
@@ -213,7 +217,7 @@ export function startCharsFor(index: WordIndex, minWords = 300): string[] {
 class SearchTimeout extends Error {}
 
 /**
- * はじめの文字から ゴールに ぴったり止まる単語の並びを 1 つ探す。
+ * はじめの文字から ゴールに ぴったり止まる単語の並びを 1 つ探す（つながる文字は重ねる）。
  * 見つかれば単語の並び、ないことが分かれば null、時間切れなら 'timeout'。
  */
 export function findSolution(
@@ -249,7 +253,8 @@ export function findSolution(
           }
           used.add(w);
           path.push(w);
-          if (dfs(end + 1, next)) return true;
+          // 次の単語は この単語の最後のマスから始まる
+          if (dfs(end, next)) return true;
           path.pop();
           used.delete(w);
         }
