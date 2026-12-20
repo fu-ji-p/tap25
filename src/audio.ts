@@ -3,7 +3,7 @@
  * 設定は getSettings() で毎回読むので、設定画面の変更がすぐ反映される。
  */
 
-export type SoundName = 'correct' | 'wrong' | 'clear' | 'gameover';
+export type SoundName = 'correct' | 'wrong' | 'clear' | 'gameover' | 'bomb';
 
 type Settings = { sound: boolean; vibration: boolean };
 
@@ -101,6 +101,12 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { freq: 783.99, start: 0.2, dur: 0.12, type: 'triangle' },
     { freq: 1046.5, start: 0.3, dur: 0.32, type: 'triangle' },
   ],
+  // ばくだん：低く くずれる音（爆発風）
+  bomb: [
+    { freq: 220, to: 38, start: 0, dur: 0.55, type: 'sawtooth', vol: 0.7 },
+    { freq: 110, to: 30, start: 0.02, dur: 0.7, type: 'square', vol: 0.45 },
+    { freq: 1400, to: 200, start: 0, dur: 0.12, type: 'square', vol: 0.25 },
+  ],
   // 短い下降音
   gameover: [
     { freq: 392, start: 0, dur: 0.16, type: 'triangle' },
@@ -140,5 +146,9 @@ export const feedback = {
   gameover: () => {
     playSound('gameover');
     vibrate([60, 60, 120]);
+  },
+  bomb: () => {
+    playSound('bomb');
+    vibrate([40, 30, 160]);
   },
 };

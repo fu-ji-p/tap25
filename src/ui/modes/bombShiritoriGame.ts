@@ -1,0 +1,576 @@
+import { feedback } from '../../audio';
+import { DIFFICULTIES, SHIRITORI_NAME_MAX, SHIRITORI_PLAYERS, type Difficulty } from '../../config';
+import {
+  checkWord,
+  createBombBoard,
+  isKanaWord,
+  toHiragana,
+  createShiritori,
+  ngMessage,
+  pathToGrid,
+  placeWord,
+  remainingCells,
+  type ShiritoriState,
+  type WordCheck,
+} from '../../core/bombShiritori';
+import { createRng, randomSeed } from '../../core/rng';
+import { candidatesFrom, cleanTranscript, type Candidate } from '../../core/speechToKana';
+import type { CellState } from '../../types';
+import { confirmDialog } from '../dialog';
+import { button, h } from '../dom';
+import { formatClock } from '../modes';
+import { createGameShell, type GameShell } from '../screens/game';
+import { loadShiritoriDict, type ShiritoriDict } from '../shiritoriDict';
+import { createListener, speechAvailable, speechErrorInfo, type Listener } from '../speech';
+
+export type ShiritoriOutcome = {
+  outcome: 'clear' | 'timeup' | 'giveup';
+  timeMs: number;
+  words: { word: string; player?: number }[];
+  rewrites: number;
+  players: string[] | null;
+};
+
+type Setup = { group: boolean; names: string[] };
+
+/** 「もういちど」のときに 前回の人数・名前を出す */
+let lastSetup: Setup | null = null;
+
+/**
+ * ばくだんしりとり：しりとりの単語で一本道のマスを埋め、ゴールに ぴったり止まればクリア。
+ * 入力は音声（使えない端末だけ ひらがなキーボード）。ひとりで（タイムを記録）と みんなで（1 台を回して協力）。
+ */
+export function createBombShiritoriGame(opts: {
+  title: string;
+  difficulty: Difficulty;
+  seed?: number;
+  onQuit: () => void;
+  onFinish: (o: ShiritoriOutcome) => void;
+}): GameShell {
+  const cfg = DIFFICULTIES[opts.difficulty];
+  const side = cfg.size;
+  const limitMs = cfg.shiritoriTimeMs;
+
+  const shell = createGameShell({
+    title: opts.title,
+    size: side,
+    stats: [
+      { key: 'time', label: 'のこり', wide: true },
+      { key: 'left', label: 'マス' },
+      { key: 'next', label: 'つぎ' },
+    ],
+    onQuit: opts.onQuit,
+    onTap: () => undefined,
+  });
+  const { board, scope } = shell;
+  board.el.classList.add('shiritori-board');
+  board.setLocked(true);
+
+  let dict: ShiritoriDict | null = null;
+  let state: ShiritoriState | null = null;
+  let players: string[] | null = null;
+  let turn = 0;
+  let rewrites = 0;
+  let startAt = 0;
+  let finished = false;
+  let stopTimer: (() => void) | null = null;
+
+  /** ready: マイク待ち / listening: 聞き取り中 / choosing: 候補えらび / preview: きめる？ / groupOk: みんなで OK？ */
+  let phase: 'ready' | 'listening' | 'choosing' | 'preview' | 'groupOk' = 'ready';
+  let preview: WordCheck | null = null;
+  let choices: Candidate[] = [];
+  let pendingWord: string | null = null;
+  let silentFails = 0;
+
+  let listener: Listener | null = speechAvailable() ? createListener() : null;
+  let keyboard = listener === null;
+  scope.onDispose(() => listener?.abort());
+
+  /* ===== 表示 ===== */
+
+  const interimEl = h('span', { class: 'shiritori-interim' });
+  const turnEl = h('span', { class: 'shiritori-turn' });
+
+  const paint = () => {
+    if (!state) return;
+    const n = state.board.cellCount;
+    const chars: (string | null)[] = Array<string | null>(n).fill(null);
+    const wordOf: number[] = Array<number>(n).fill(-1);
+    state.words.forEach((w, wi) => {
+      for (let k = w.from; k <= w.to; k++) {
+        chars[k] = w.word[k - w.from] ?? '';
+        wordOf[k] = wi;
+      }
+    });
+    for (let k = 0; k < n; k++) {
+      const bomb = state.board.bombs[k] === true;
+      const goal = k === n - 1;
+      const mark = bomb ? '💣' : goal ? '🏁' : '';
+      let ch = chars[k];
+      let st: CellState;
+      const wi = wordOf[k] ?? -1;
+      if (wi >= 0) st = wi % 2 === 0 ? 'word-a' : 'word-b';
+      else st = bomb ? 'bomb' : goal ? 'goal' : 'idle';
+      if (preview && ch === null && k >= preview.from && k <= Math.min(preview.to, n - 1)) {
+        ch = preview.word[k - preview.from] ?? '';
+        const end = k === preview.to;
+        if (preview.ok) st = end ? 'preview-end' : 'preview';
+        else st = preview.reason === 'overGoal' || end ? 'preview-bad' : 'preview';
+      }
+      // うまっていない ばくだん・ゴールは 印を大きく、うまったら 角に小さく
+      const label = ch ?? mark;
+      const badge = ch !== null ? mark : '';
+      const desc = `${k + 1}ばんめ${bomb ? ' ばくだん' : ''}${goal ? ' ゴール' : ''}${ch ? `「${ch}」` : ''}`;
+      board.setCell(pathToGrid(side, k), {
+        label,
+        state: st,
+        ariaLabel: desc,
+        vars: { '--num': `"${k + 1}"`, '--badge': badge ? `"${badge}"` : '""' },
+      });
+    }
+  };
+
+  const showStats = () => {
+    if (!state) return;
+    shell.setStat('left', String(remainingCells(state)));
+    shell.setStat('next', state.nextChar);
+  };
+
+  const setInterim = (text: string) => {
+    interimEl.textContent = text || (state ? `「${state.nextChar}」から はじまる ことば` : '');
+    interimEl.classList.toggle('is-interim', text !== '');
+  };
+
+  const renderPrompt = () => {
+    turnEl.replaceChildren();
+    if (players) turnEl.append('いまの ばん：', h('strong', { text: players[turn] ?? '' }));
+    setInterim('');
+    shell.setPrompt(h('div', { class: 'prompt-card shiritori-card' }, players ? turnEl : null, interimEl));
+  };
+
+  const row = (...items: Node[]) => h('div', { class: 'shiritori-row' }, ...items);
+
+  const micButton = () => {
+    const listening = phase === 'listening';
+    return button(
+      h(
+        'span',
+        { class: 'mic-body' },
+        h('span', { class: 'mic-icon', 'aria-hidden': 'true', text: listening ? '◉' : '🎤' }),
+        h('span', { class: 'mic-label', text: listening ? 'きいてるよ…' : 'はなす' }),
+      ),
+      () => listen(),
+      {
+        class: `mic-btn${listening ? ' listening' : ''}`,
+        'aria-label': listening ? 'ききとりを やめる' : 'マイクで はなす',
+      },
+    );
+  };
+
+  const keyboardForm = () => {
+    const input = h('input', {
+      type: 'text',
+      class: 'shiritori-input',
+      lang: 'ja',
+      placeholder: 'ひらがなで いれてね',
+      autocomplete: 'off',
+      autocapitalize: 'off',
+      spellcheck: 'false',
+      enterkeyhint: 'done',
+      'aria-label': 'ことば',
+    });
+    const form = h('form', { class: 'shiritori-form' }, input, h('button', { type: 'submit', class: 'btn btn-primary' }, 'おくる'));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!v) return;
+      input.value = '';
+      // 文字で入れるときは ひらがな（カタカナ）だけ。漢字や英字は受け付けない
+      if (!isKanaWord(toHiragana(cleanTranscript(v)))) {
+        shell.setMessage('ひらがなで いれてね', 'bad');
+        renderControls(true);
+        return;
+      }
+      handleAlternatives([v], true);
+    });
+    return form;
+  };
+
+  /** 開発時だけ：音声のかわりに文字を送る（「、」で区切ると複数の候補） */
+  const devForm = () => {
+    const input = h('input', { type: 'text', class: 'shiritori-input dev', placeholder: 'テスト：きこえた ことば（、で くぎる）' });
+    const form = h('form', { class: 'shiritori-form dev' }, input, h('button', { type: 'submit', class: 'btn btn-quiet' }, 'おくる'));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!v || phase === 'listening') return;
+      input.value = '';
+      preview = null;
+      paint();
+      handleAlternatives(v.split(/[,、]/).map((x) => x.trim()).filter(Boolean), false);
+    });
+    return form;
+  };
+
+  const renderControls = (focusInput = false) => {
+    if (finished || !state) {
+      shell.setNote(null);
+      return;
+    }
+    const parts: Node[] = [];
+    const redo = () => button('いいなおす', () => retry(), { class: 'btn btn-secondary' });
+    if (phase === 'choosing') {
+      parts.push(
+        h(
+          'div',
+          { class: 'shiritori-choices' },
+          ...choices.map((c) => button(c.word, () => c.check.ok && showPreview(c.check), { class: 'btn btn-secondary choice' })),
+        ),
+        row(redo()),
+      );
+    } else if (phase === 'preview') {
+      parts.push(row(button('きめる', () => decide(), { class: 'btn btn-primary' }), redo()));
+    } else if (phase === 'groupOk') {
+      parts.push(row(button('みんなで OK', () => groupOk(), { class: 'btn btn-primary' }), redo()));
+    }
+    const giveUpBtn = button('あきらめる', () => void giveUp(), { class: 'btn btn-quiet giveup' });
+    if (phase === 'ready' || phase === 'listening') {
+      // マイク（または入力欄）の となりに「あきらめる」を置いて 1 行にする
+      parts.push(keyboard ? h('div', { class: 'shiritori-row stack' }, keyboardForm(), giveUpBtn) : row(micButton(), giveUpBtn));
+    } else {
+      parts.push(row(giveUpBtn));
+    }
+    if (import.meta.env.DEV) parts.push(devForm());
+    shell.setNote(h('div', { class: 'shiritori-controls' }, ...parts));
+    if (focusInput) shell.el.querySelector<HTMLInputElement>('.shiritori-input:not(.dev)')?.focus({ preventScroll: true });
+  };
+
+  /* ===== 入力 ===== */
+
+  const switchToKeyboard = (message: string) => {
+    keyboard = true;
+    listener?.abort();
+    listener = null;
+    phase = 'ready';
+    shell.setMessage(message, 'bad');
+    renderControls();
+  };
+
+  function listen(): void {
+    if (finished || !listener) return;
+    if (phase === 'listening') {
+      listener.abort();
+      return;
+    }
+    if (phase !== 'ready') return;
+    preview = null;
+    paint();
+    const started = listener.start({
+      onInterim: (t) => setInterim(t),
+      onDone: (alts, error) => {
+        phase = 'ready';
+        setInterim('');
+        if (finished) return;
+        if (alts.length > 0) {
+          silentFails = 0;
+          handleAlternatives(alts, false);
+          return;
+        }
+        if (error && error !== 'aborted') {
+          const info = speechErrorInfo(error);
+          if (error === 'timeout') silentFails++;
+          if (info.keyboard) return switchToKeyboard(info.message);
+          if (silentFails >= 2) return switchToKeyboard('こえが とどいて いないみたい。もじで いれてね');
+          shell.setMessage(info.message, 'bad');
+        } else if (error === 'aborted') {
+          shell.setMessage('');
+        } else {
+          // 結果もエラーもないまま終わった（何も聞こえなかった）
+          shell.setMessage('ききとれなかったよ。もういちど いってね', 'bad');
+        }
+        renderControls();
+      },
+    });
+    if (!started) return switchToKeyboard('マイクが つかえないよ。もじで いれてね');
+    phase = 'listening';
+    shell.setMessage('きいてるよ… ことばを いってね');
+    renderControls();
+  }
+
+  /** 聞き取った結果（または入力した文字）を 読みに直して、置けるか調べる */
+  function handleAlternatives(alts: string[], typed: boolean): void {
+    if (!state || !dict || finished) return;
+    const s = state;
+    const d = dict;
+    const list = candidatesFrom(alts, d.surface, (w) => checkWord(s, w, d.words));
+    const ok = list.filter((c) => c.check.ok);
+    const first = ok[0];
+    if (ok.length === 1 && first?.check.ok) {
+      showPreview(first.check);
+    } else if (ok.length > 1) {
+      phase = 'choosing';
+      choices = ok;
+      shell.setMessage('どれかな？ えらんでね');
+      renderControls();
+    } else if (list[0]) {
+      reject(list[0]);
+    } else {
+      shell.setMessage(typed ? 'ひらがなで いれてね' : 'ききとれなかったよ。もういちど いってね', 'bad');
+      phase = 'ready';
+      renderControls(typed);
+    }
+  }
+
+  function showPreview(check: WordCheck & { ok: true }): void {
+    preview = check;
+    phase = 'preview';
+    paint();
+    shell.setMessage(`「${check.word}」で いい？`, 'good');
+    renderControls();
+  }
+
+  function reject(c: Candidate): void {
+    if (!state || c.check.ok) return;
+    rewrites++;
+    const { reason } = c.check;
+    if (reason === 'bomb' || reason === 'overGoal') {
+      preview = c.check;
+      paint();
+    }
+    shell.setMessage(ngMessage(reason, c.word, state.nextChar), 'bad');
+    if (reason === 'bomb') {
+      feedback.bomb();
+      board.pulse(pathToGrid(side, c.check.to), 'wrong');
+    } else {
+      feedback.wrong();
+    }
+    if (players && reason === 'notInDict') {
+      phase = 'groupOk';
+      pendingWord = c.word;
+    } else {
+      phase = 'ready';
+    }
+    renderControls(keyboard);
+  }
+
+  function retry(): void {
+    rewrites++;
+    preview = null;
+    choices = [];
+    phase = 'ready';
+    paint();
+    shell.setMessage('');
+    renderControls(keyboard);
+  }
+
+  function groupOk(): void {
+    if (!state || !dict || !pendingWord) return;
+    const c = checkWord(state, pendingWord, dict.words, { allowUnknown: true });
+    pendingWord = null;
+    if (c.ok) showPreview(c);
+  }
+
+  function decide(): void {
+    if (!state || !preview?.ok || finished) return;
+    state = placeWord(state, preview, players ? turn : undefined);
+    preview = null;
+    choices = [];
+    feedback.correct();
+    paint();
+    showStats();
+    if (state.cleared) return finish('clear');
+    if (players) turn = (turn + 1) % players.length;
+    phase = 'ready';
+    shell.setMessage('');
+    renderPrompt();
+    renderControls(keyboard);
+  }
+
+  async function giveUp(): Promise<void> {
+    if (finished) return;
+    listener?.abort();
+    const yes = await confirmDialog({ title: 'あきらめますか？', yes: 'あきらめる', no: 'つづける', danger: true });
+    if (yes && scope.alive) finish('giveup');
+  }
+
+  function finish(outcome: ShiritoriOutcome['outcome']): void {
+    if (finished || !state) return;
+    finished = true;
+    stopTimer?.();
+    listener?.abort();
+    const timeMs = Math.min(limitMs, Math.round(performance.now() - startAt));
+    preview = null;
+    paint();
+    renderControls();
+    if (outcome === 'clear') {
+      shell.setMessage('ぴったり ゴール！', 'good');
+      feedback.clear();
+    } else if (outcome === 'timeup') {
+      shell.setStat('time', formatClock(0));
+      shell.setMessage('じかんぎれ！', 'bad');
+      feedback.gameover();
+    }
+    const words = state.words.map((w) => (w.player === undefined ? { word: w.word } : { word: w.word, player: w.player }));
+    scope.timeout(() => opts.onFinish({ outcome, timeMs, words, rewrites, players }), outcome === 'giveup' ? 200 : 1300);
+  }
+
+  /* ===== はじめる前 ===== */
+
+  function chooseSetup(): Promise<Setup> {
+    return new Promise((resolve) => {
+      const pick = () =>
+        shell.setOverlay(
+          h(
+            'div',
+            { class: 'overlay-card shiritori-setup' },
+            h('p', { class: 'setup-title', text: 'どうやって あそぶ？' }),
+            button('ひとりで', () => resolve({ group: false, names: [] }), { class: 'btn btn-primary' }),
+            button(`みんなで（${SHIRITORI_PLAYERS.min}〜${SHIRITORI_PLAYERS.max}にん）`, () => group(), { class: 'btn btn-secondary' }),
+          ),
+        );
+      const group = () => {
+        let count = Math.max(SHIRITORI_PLAYERS.min, lastSetup?.group ? lastSetup.names.length : 3);
+        const typed = lastSetup?.group ? [...lastSetup.names] : [];
+        const list = h('div', { class: 'setup-names' });
+        const countEl = h('strong', { class: 'setup-count' });
+        const draw = () => {
+          // いま入っている名前を残してから書き直す
+          list.querySelectorAll('input').forEach((el, i) => (typed[i] = el.value));
+          countEl.textContent = `${count}にん`;
+          list.replaceChildren(
+            ...Array.from({ length: count }, (_, i) =>
+              h('input', {
+                type: 'text',
+                class: 'setup-name',
+                maxlength: SHIRITORI_NAME_MAX,
+                placeholder: `${i + 1}ばん`,
+                value: typed[i] && typed[i] !== `${i + 1}ばん` ? typed[i] : '',
+                'aria-label': `${i + 1}ばんめの なまえ`,
+              }),
+            ),
+          );
+        };
+        const minus = button('−', () => {
+          if (count > SHIRITORI_PLAYERS.min) {
+            count--;
+            draw();
+          }
+        }, { class: 'btn btn-secondary step', 'aria-label': 'ひとり へらす' });
+        const plus = button('＋', () => {
+          if (count < SHIRITORI_PLAYERS.max) {
+            count++;
+            draw();
+          }
+        }, { class: 'btn btn-secondary step', 'aria-label': 'ひとり ふやす' });
+        draw();
+        shell.setOverlay(
+          h(
+            'div',
+            { class: 'overlay-card shiritori-setup' },
+            h('p', { class: 'setup-title', text: 'なんにんで あそぶ？' }),
+            h('div', { class: 'setup-stepper' }, minus, countEl, plus),
+            h('p', { class: 'setup-hint', text: 'なまえ（いれなくても OK）' }),
+            list,
+            button(
+              'けってい',
+              () => {
+                const names = Array.from(list.querySelectorAll('input'), (el, i) =>
+                  (el.value.trim() || `${i + 1}ばん`).slice(0, SHIRITORI_NAME_MAX),
+                );
+                resolve({ group: true, names });
+              },
+              { class: 'btn btn-primary' },
+            ),
+            button('もどる', () => pick(), { class: 'btn btn-quiet' }),
+          ),
+        );
+      };
+      pick();
+    });
+  }
+
+  function waitIntro(s: ShiritoriState): Promise<void> {
+    return new Promise((resolve) => {
+      const min = Math.round(limitMs / 60000);
+      const start = button(
+        'スタート',
+        () => {
+          shell.setOverlay(null);
+          resolve();
+        },
+        { class: 'btn btn-primary btn-start' },
+      );
+      shell.setOverlay(
+        h(
+          'div',
+          { class: 'overlay-card shiritori-setup' },
+          h(
+            'div',
+            { class: 'stroop-intro shiritori-intro' },
+            h('p', {}, h('strong', { class: 'shiritori-char', text: `「${s.board.startChar}」` }), 'から しりとりで マスを うめよう'),
+            h('p', {}, '🏁 ゴールに ', h('strong', { text: 'ぴったり' }), ' とまったら クリア'),
+            h('p', {}, '💣 で とまる ことば、「ん」「ー」で おわる ことばは ダメ'),
+            h('p', { class: 'math-kinds', text: `じかんは ${min}ぷん` }),
+            keyboard
+              ? h('p', { class: 'math-kinds', text: 'この たんまつでは もじで いれてね' })
+              : h('p', { class: 'math-kinds', text: 'マイクを つかうよ。『きょか』が でたら おしてね' }),
+          ),
+          start,
+        ),
+      );
+      start.focus({ preventScroll: true });
+    });
+  }
+
+  async function run(): Promise<void> {
+    shell.setStat('time', formatClock(limitMs));
+    shell.setStat('left', String(side * side));
+    shell.setStat('next', '—');
+    shell.setOverlay(h('div', { class: 'overlay-card' }, h('p', { text: 'じしょを よみこみちゅう…' })));
+    try {
+      dict = await loadShiritoriDict();
+    } catch {
+      if (!scope.alive) return;
+      shell.setOverlay(
+        h(
+          'div',
+          { class: 'overlay-card' },
+          h('p', { text: 'じしょが よみこめなかったよ' }),
+          button('もういちど', () => void run(), { class: 'btn btn-primary' }),
+        ),
+      );
+      return;
+    }
+    if (!scope.alive) return;
+    const d = dict;
+    const { board: b } = createBombBoard(createRng(opts.seed ?? randomSeed()), side, cfg.shiritoriBombs, d.index, {
+      now: () => performance.now(),
+      timeLimitMs: 300,
+      startChars: d.startChars,
+    });
+    state = createShiritori(b);
+    paint();
+    showStats();
+
+    const setup = await chooseSetup();
+    if (!scope.alive) return;
+    lastSetup = setup;
+    players = setup.group ? setup.names : null;
+    renderPrompt();
+    await waitIntro(state);
+    if (!scope.alive) return;
+
+    startAt = performance.now();
+    stopTimer = scope.loop((now) => {
+      const left = limitMs - (now - startAt);
+      shell.setStat('time', formatClock(Math.max(0, Math.ceil(left / 1000) * 1000)));
+      if (left <= 0) finish('timeup');
+    });
+    phase = 'ready';
+    shell.setMessage(keyboard ? 'ことばを いれてね' : 'マイクを おして ことばを いってね');
+    renderControls(keyboard);
+  }
+
+  void run();
+  return shell;
+}

@@ -4,12 +4,13 @@ export const APP_NAME = 'タップ25';
 /**
  * 難易度ごとの盤面（一辺のマス数）、かたちきおくの点灯数の上限（盤面の約 6 割）、
  * いろよみで使う色の数（STROOP_COLORS の先頭から）、けいさんタッチで出す計算の種類、
- * ひかりけしの問題を作るときに押すマスの数、もぐらたたきで 1 ぴきが出ている時間（ミリ秒、はじめ）
+ * ひかりけしの問題を作るときに押すマスの数、もぐらたたきで 1 ぴきが出ている時間（ミリ秒、はじめ）、
+ * ばくだんしりとりの ばくだんの数と制限時間（ミリ秒）
  */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100, shiritoriBombs: 2, shiritoriTimeMs: 180_000 },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950, shiritoriBombs: 4, shiritoriTimeMs: 240_000 },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800, shiritoriBombs: 6, shiritoriTimeMs: 300_000 },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;
@@ -87,3 +88,10 @@ export const WHACK_NOGO = 8;
 export const WHACK_END_SPEED = 0.7;
 /** もぐらたたき：つぎが出るまでの間（ミリ秒、この範囲でランダム） */
 export const WHACK_GAP_MS = { min: 250, max: 550 } as const;
+
+/** ばくだんしりとり：みんなで あそぶときの人数 */
+export const SHIRITORI_PLAYERS = { min: 2, max: 7 } as const;
+/** ばくだんしりとり：名前の最大文字数 */
+export const SHIRITORI_NAME_MAX = 8;
+/** ばくだんしりとり：聞き取りを始めてから、結果もエラーも来ないときに止めるまでの時間 */
+export const SPEECH_WATCHDOG_MS = 10_000;

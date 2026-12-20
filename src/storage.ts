@@ -13,6 +13,7 @@ const emptyBest = (): BestRecords => ({
   reverseMemory: null,
   oddKanji: null,
   whack: null,
+  bombShiritori: null,
 });
 
 /** 初期値 */
@@ -50,6 +51,7 @@ function parseBest(v: unknown): BestRecords {
     reverseMemory: asRecord(b.reverseMemory),
     oddKanji: asRecord(b.oddKanji),
     whack: asRecord(b.whack),
+    bombShiritori: asRecord(b.bombShiritori),
   };
 }
 

@@ -1489,3 +1489,445 @@ button {
 .result-sub .nobr {
   white-space: nowrap;
 }
+
+/* ===== ばくだんしりとり ===== */
+.shiritori-board .cell {
+  position: relative;
+  font-size: min(calc(40cqmin / var(--size)), 52px);
+}
+
+/* 一本道の何マス目か（左上に小さく） */
+.shiritori-board .cell::before {
+  content: var(--num, '');
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: max(9px, calc(10cqmin / var(--size)));
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* うまった ばくだん・ゴールの印（右上に小さく） */
+.shiritori-board .cell::after {
+  content: var(--badge, '');
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: max(10px, calc(13cqmin / var(--size)));
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cell[data-state='bomb'] {
+  background: #6b2433;
+  color: #fff;
+  box-shadow: 0 4px 0 #3d121c;
+}
+
+.cell[data-state='goal'] {
+  background: var(--good);
+  color: var(--good-fg);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+.cell[data-state='word-a'] {
+  background: #3b6fd8;
+  color: #fff;
+  box-shadow: 0 4px 0 #22418a;
+}
+
+.cell[data-state='word-b'] {
+  background: #8a4fd0;
+  color: #fff;
+  box-shadow: 0 4px 0 #55298c;
+}
+
+.cell[data-state='preview'],
+.cell[data-state='preview-end'] {
+  background: rgb(255 210 63 / 0.18);
+  color: var(--fg);
+  border: 2px dashed var(--lit);
+  box-shadow: none;
+}
+
+.cell[data-state='preview-end'] {
+  border: 4px solid var(--lit);
+  background: rgb(255 210 63 / 0.32);
+}
+
+.cell[data-state='preview-bad'] {
+  background: rgb(240 72 72 / 0.35);
+  color: var(--fg);
+  border: 4px solid var(--bad);
+  box-shadow: none;
+}
+
+.shiritori-card {
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  gap: 2px;
+  padding: 4px 16px 6px;
+  min-height: 2.4em;
+  max-width: 100%;
+}
+
+.shiritori-turn {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.shiritori-turn strong {
+  font-size: 1.25em;
+  color: var(--lit);
+}
+
+.shiritori-interim {
+  font-size: clamp(1rem, min(4.6vw, 3.4vh), 1.4rem);
+  font-weight: 800;
+}
+
+.shiritori-interim.is-interim {
+  opacity: 0.6;
+}
+
+.shiritori-controls {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.shiritori-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.shiritori-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.shiritori-choices .choice {
+  font-size: 1.2rem;
+  min-width: 5em;
+}
+
+.mic-btn {
+  min-width: 160px;
+  min-height: 76px;
+  border-radius: 999px;
+  border: 3px solid #fff6c9;
+  background: var(--lit);
+  color: var(--lit-fg);
+  box-shadow: 0 6px 0 #b8901a;
+  font: inherit;
+  font-weight: 900;
+  font-size: 1.4rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mic-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.mic-icon {
+  font-size: 1.5em;
+  line-height: 1;
+}
+
+.mic-btn.listening {
+  background: var(--bad);
+  color: var(--bad-fg);
+  border-color: #ffd0d0;
+  box-shadow: 0 6px 0 #8e1b1b;
+  animation: mic-pulse 1s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+
+.shiritori-form {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 360px);
+}
+
+.shiritori-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+  font-size: 1.2rem;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.shiritori-form.dev .shiritori-input {
+  min-height: 36px;
+  font-size: 0.9rem;
+  border-style: dashed;
+}
+
+.btn.giveup {
+  min-height: 36px;
+  padding: 4px 16px;
+  font-size: 0.95rem;
+}
+
+.shiritori-setup {
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.setup-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.setup-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.setup-stepper .step {
+  min-width: 52px;
+  min-height: 48px;
+  font-size: 1.4rem;
+  padding: 0;
+}
+
+.setup-count {
+  font-size: 1.4rem;
+  min-width: 3.5em;
+}
+
+.setup-hint {
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+}
+
+.setup-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+}
+
+.setup-name {
+  min-height: 40px;
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--bg, transparent);
+  color: var(--fg);
+  min-width: 0;
+}
+
+.shiritori-intro .shiritori-char,
+.shiritori-card .shiritori-char {
+  font-size: 1.3em;
+  color: var(--lit);
+}
+
+/* 結果画面：つかった ことば */
+.result-fail {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--bad);
+}
+
+.shiritori-words {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.shiritori-words li {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 10px 4px;
+  border-radius: 10px;
+  color: #fff;
+  line-height: 1.25;
+}
+
+.shiritori-words li.word-a {
+  background: #3b6fd8;
+}
+
+.shiritori-words li.word-b {
+  background: #8a4fd0;
+}
+
+.shiritori-word {
+  font-weight: 800;
+}
+
+.shiritori-who {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.listening {
+    animation: none;
+  }
+}
+
+.credit {
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.credit a {
+  color: inherit;
+}
+
+/* ばくだんしりとりの盤面は 見るだけ（タッチしない）なので、小さい画面では 44px より小さくしてよい */
+.shiritori-board .cell {
+  min-width: 0;
+  min-height: 0;
+  border-radius: 14%;
+}
+
+.shiritori-board .cell:active:not([data-state='done']) {
+  transform: none;
+  box-shadow: 0 4px 0 var(--navy-strong);
+}
+
+/* 操作をまとめて、盤面の場所を広くとる */
+.game:has(.shiritori-board) .game-bottom {
+  min-height: 0;
+  gap: 4px;
+}
+
+.game:has(.shiritori-board) .game-message {
+  font-size: clamp(0.95rem, min(4.4vw, 2.8vh), 1.25rem);
+  min-height: 1.3em;
+}
+
+@media (max-height: 700px) {
+  .mic-btn {
+    min-height: 64px;
+    font-size: 1.2rem;
+  }
+}
+
+.shiritori-row {
+  align-items: center;
+}
+
+.shiritori-row.stack {
+  flex-direction: column;
+  width: 100%;
+}
+
+/* うまっていない ばくだん・ゴールの印は 少し小さく、番号と重ならないよう 下へ */
+.shiritori-board .cell[data-state='bomb'] .cell-label,
+.shiritori-board .cell[data-state='goal'] .cell-label {
+  font-size: 0.8em;
+  translate: 0 12%;
+}
+
+/* ばくだんしりとりの横持ち：左の列（問題・メッセージ・操作）が高さに収まらないときは 左の列だけスクロール */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen.game:has(.shiritori-board) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .screen.game:has(.shiritori-board) .game-bottom {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 8px;
+  }
+
+  .shiritori-card {
+    padding: 2px 10px 4px;
+    min-height: 0;
+  }
+
+  .shiritori-turn {
+    font-size: 0.95rem;
+  }
+
+  .shiritori-interim {
+    font-size: 0.95rem;
+  }
+
+  .mic-btn {
+    min-width: 0;
+    min-height: 56px;
+    font-size: 1.05rem;
+  }
+
+  .mic-body {
+    padding: 0 12px;
+    gap: 6px;
+  }
+
+  .shiritori-controls .btn {
+    min-height: 44px;
+    padding: 4px 14px;
+  }
+}
+
+.shiritori-controls {
+  justify-items: stretch;
+}
+
+.shiritori-row,
+.shiritori-choices {
+  min-width: 0;
+}
+
+.shiritori-controls .btn {
+  min-width: 0;
+}
+
+.game:has(.shiritori-board) .game-bottom > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.shiritori-controls {
+  box-sizing: border-box;
+}
+
+.shiritori-controls {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -54,7 +54,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // dict/*.txt・*.tsv は ばくだんしりとりの辞書（オフラインでも遊べるようにキャッシュする）
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,txt,tsv}'],
+        globIgnores: ['**/LICENSE-*.txt'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true, // 古い版のキャッシュを消す
         clientsClaim: true,
         skipWaiting: true,

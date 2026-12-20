@@ -70,6 +70,14 @@ export function createSettings(ctx: AppContext): Screen {
     h('div', { class: 'settings-list' }, soundRow, vibRow),
     h('div', { class: 'settings-actions' }, reset, done),
     h('p', { class: 'version', text: `バージョン ${__APP_VERSION__}` }),
+    h(
+      'p',
+      { class: 'credit' },
+      'ばくだんしりとりの じしょ：',
+      h('a', { href: 'https://github.com/WorksApplications/SudachiDict', target: '_blank', rel: 'noopener', text: 'SudachiDict' }),
+      '（Works Applications、Apache License 2.0。UniDic の一部を ふくみます）を かこうして つかっています。',
+      h('a', { href: `${import.meta.env.BASE_URL}dict/LICENSE-SudachiDict.txt`, target: '_blank', rel: 'noopener', text: 'ライセンス' }),
+    ),
     back,
   );
   return { el, scope, title: 'せってい' };

@@ -22,7 +22,7 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   if (isTimeMiss(mode)) return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
   if (mode === 'whack') return `${value} てん`;
-  if (mode === 'slidePuzzle' || mode === 'lightsOff') return formatMinSec(value);
+  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'bombShiritori') return formatMinSec(value);
   return `レベル ${value}`;
 }
 
@@ -41,6 +41,8 @@ export function recordOf(result: GameResult): number {
       return result.timeMs;
     case 'whack':
       return result.score;
+    case 'bombShiritori':
+      return result.timeMs;
     default:
       return result.level;
   }
@@ -50,6 +52,7 @@ function resultSub(result: GameResult): string | null {
   if ('misses' in result) return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
   if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
+  if (result.mode === 'bombShiritori') return `かきなおし ${result.rewrites}かい`;
   if (result.mode === 'whack') {
     const speed = result.avgMs === null ? '' : ` ・ はやさ ${formatSeconds(result.avgMs)}びょう`;
     return `あたり ${result.hits}/${result.goTotal} ・ あかを おした ${result.nogoTaps}かい${speed}`;
@@ -78,7 +81,7 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
   if (mode === 'whack')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'てん' }));
-  if (mode === 'slidePuzzle' || mode === 'lightsOff') {
+  if (mode === 'slidePuzzle' || mode === 'lightsOff' || mode === 'bombShiritori') {
     const { m, s } = minSec(value);
     return h(
       'p',
@@ -104,20 +107,46 @@ function actions(ctx: AppContext, mode: Parameters<AppContext['nav']['play']>[0]
   return h('div', { class: 'result-actions' }, again, home);
 }
 
+/** ばくだんしりとりで使った単語の一覧（盤面と同じ並び。みんなで のときは言った人も） */
+function shiritoriWords(result: GameResult & { mode: 'bombShiritori' }): HTMLElement | null {
+  if (result.words.length === 0) return null;
+  const list = h('ol', { class: 'shiritori-words', 'aria-label': 'つかった ことば' });
+  result.words.forEach((w, i) => {
+    const who = result.players && w.player !== undefined ? result.players[w.player] : null;
+    list.append(
+      h(
+        'li',
+        { class: i % 2 === 0 ? 'word-a' : 'word-b' },
+        h('span', { class: 'shiritori-word', text: w.word }),
+        who ? h('span', { class: 'shiritori-who', text: who }) : null,
+      ),
+    );
+  });
+  return list;
+}
+
 export function createResult(ctx: AppContext, result: GameResult, info: ResultInfo): Screen {
   const scope = new Scope();
   const title = modeInfo(result.mode).title;
   const value = recordOf(result);
   const sub = resultSub(result);
+  const shiritori = result.mode === 'bombShiritori' ? result : null;
+  const failed = shiritori !== null && shiritori.outcome !== 'clear';
+  const group = shiritori?.players != null;
 
   const main = h(
     'section',
     { class: `result-card${info.isNew ? ' is-new' : ''}` },
     info.isNew ? h('p', { class: 'new-record' }, h('span', { 'aria-hidden': 'true', text: '★ ' }), 'あたらしい きろく！') : null,
-    h('p', { class: 'result-label', text: 'こんかいの きろく' }),
-    recordValue(result.mode, value),
+    failed
+      ? h('p', { class: 'result-fail', text: shiritori.outcome === 'timeup' ? 'じかんぎれ…' : 'あきらめた…' })
+      : h('p', { class: 'result-label', text: shiritori ? 'クリア！ かかった じかん' : 'こんかいの きろく' }),
+    failed ? null : recordValue(result.mode, value),
     sub ? subLine(sub) : null,
-    h('p', { class: 'result-best' }, 'ベスト ', h('strong', { text: recordText(result.mode, info.best) })),
+    shiritori ? shiritoriWords(shiritori) : null,
+    group
+      ? h('p', { class: 'result-best', text: 'みんなで あそんだ ときは きろくを のこしません' })
+      : h('p', { class: 'result-best' }, 'ベスト ', h('strong', { text: recordText(result.mode, info.best) })),
   );
 
   const el = h(

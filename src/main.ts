@@ -12,6 +12,7 @@ import { createMathTouchGame } from './ui/modes/mathTouchGame';
 import { createLightsOffGame } from './ui/modes/lightsOffGame';
 import { createOddKanjiGame } from './ui/modes/oddKanjiGame';
 import { createWhackGame } from './ui/modes/whackGame';
+import { createBombShiritoriGame } from './ui/modes/bombShiritoriGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult, recordOf } from './ui/screens/result';
@@ -138,12 +139,25 @@ const nav: Nav = {
           onFinish: (o) => nav.result({ mode: 'whack', difficulty, ...o }),
         }),
       );
+    } else if (mode === 'bombShiritori') {
+      mount(
+        createBombShiritoriGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'bombShiritori', difficulty, ...o }),
+        }),
+      );
     } else {
       startVersus({ title, difficulty, nav, mount });
     }
   },
   result: (result: GameResult) => {
-    const { data, isNew } = applyRecord(save, result.difficulty, result.mode, recordOf(result));
+    // ばくだんしりとりは「ひとりで クリア」のときだけ記録する
+    const recordable = result.mode !== 'bombShiritori' || (result.outcome === 'clear' && result.players === null);
+    const { data, isNew } = recordable
+      ? applyRecord(save, result.difficulty, result.mode, recordOf(result))
+      : { data: save, isNew: false };
     if (isNew) ctx.updateSave(() => data);
     mount(createResult(ctx, result, { best: save.best[result.difficulty][result.mode], isNew }));
   },

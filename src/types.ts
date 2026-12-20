@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -21,6 +21,7 @@ export type BestRecords = {
   reverseMemory: number | null; // レベル（2.6.0 で追加）
   oddKanji: number | null; // ミリ秒（2.7.0 で追加）
   whack: number | null; // とくてん（2.8.0 で追加）
+  bombShiritori: number | null; // ミリ秒（2.9.0 で追加。ひとりで クリアしたときだけ）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -33,7 +34,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'bombShiritori'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -53,7 +54,14 @@ export type CellState =
   | 'hole' // スライドパズル：空きマス
   | 'paint' // いろよみ：色のマス（色は --paint）
   | 'kanji' // まちがいさがし：漢字のマス（明朝体）
-  | 'nogo'; // もぐらたたき：あかい もぐら（押してはダメ）
+  | 'nogo' // もぐらたたき：あかい もぐら（押してはダメ）
+  | 'bomb' // ばくだんしりとり：まだ うまっていない ばくだんマス
+  | 'goal' // ばくだんしりとり：まだ うまっていない ゴール
+  | 'word-a' // ばくだんしりとり：置いた単語（1 つおきに色をかえる）
+  | 'word-b'
+  | 'preview' // ばくだんしりとり：置く前の見本
+  | 'preview-end' // ばくだんしりとり：見本の最後の文字
+  | 'preview-bad'; // ばくだんしりとり：置けない見本（ばくだん・ゴール越え）
 
 /** 1 回のプレイ結果 */
 export type GameResult =
@@ -75,4 +83,16 @@ export type GameResult =
       goTotal: number;
       nogoTaps: number;
       avgMs: number | null;
+    }
+  | {
+      mode: 'bombShiritori';
+      difficulty: Difficulty;
+      /** clear: ゴール / timeup: じかんぎれ / giveup: あきらめた */
+      outcome: 'clear' | 'timeup' | 'giveup';
+      timeMs: number;
+      /** 置いた単語（盤面の順）。player は みんなで のときの言った人 */
+      words: { word: string; player?: number }[];
+      rewrites: number;
+      /** みんなで のときの名前（ひとりで は null） */
+      players: string[] | null;
     };

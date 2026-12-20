@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000, whack: 20 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null, whack: null },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000, whack: 20, bombShiritori: 150000 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null, bombShiritori: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null, whack: null, bombShiritori: null },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -227,6 +227,16 @@ describe('records', () => {
     expect(applyRecord(r.data, 'normal', 'whack', 22).isNew).toBe(true);
     expect(applyRecord(defaultSave(), 'normal', 'whack', 0).isNew).toBe(false);
     expect(applyRecord(defaultSave(), 'normal', 'whack', -2).isNew).toBe(false);
+  });
+
+  it('ばくだんしりとりは タイムが短いほど良い。ほかの記録は消えない', () => {
+    let d = applyRecord(defaultSave(), 'easy', 'whack', 12).data;
+    const r = applyRecord(d, 'easy', 'bombShiritori', 95000);
+    expect(r.isNew).toBe(true);
+    d = r.data;
+    expect(d.best.easy).toEqual({ ...empty, whack: 12, bombShiritori: 95000 });
+    expect(applyRecord(d, 'easy', 'bombShiritori', 99000).isNew).toBe(false);
+    expect(applyRecord(d, 'easy', 'bombShiritori', 80000).isNew).toBe(true);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {
