@@ -3,8 +3,6 @@ import { DIFFICULTIES, SHIRITORI_NAME_MAX, SHIRITORI_PLAYERS, type Difficulty } 
 import {
   checkWord,
   createBombBoard,
-  isKanaWord,
-  toHiragana,
   createShiritori,
   ngMessage,
   pathToGrid,
@@ -214,12 +212,7 @@ export function createBombShiritoriGame(opts: {
       preferTyping = true;
       // 聞き取り中に 文字で 送ったら、聞き取りは やめる
       if (phase === 'listening') listener?.abort();
-      // 文字で入れるときは ひらがな（カタカナ）だけ。漢字や英字は受け付けない
-      if (!isKanaWord(toHiragana(cleanTranscript(v)))) {
-        shell.setMessage('ひらがなで いれてね', 'bad');
-        renderControls(true);
-        return;
-      }
+      // 漢字で入れても、辞書の「表記 → 読み」で ひらがなに直す（読めなければ ひらがなを お願いする）
       handleAlternatives([v], true);
     });
     return form;
@@ -364,10 +357,12 @@ export function createBombShiritoriGame(opts: {
     } else if (list[0]) {
       reject(list[0]);
     } else {
-      const heard = typed ? '' : cleanTranscript(alts[0] ?? '');
+      const heard = cleanTranscript(alts[0] ?? '');
       shell.setMessage(
         typed
-          ? 'ひらがなで いれてね'
+          ? heard
+            ? `「${shorten(heard)}」は よめなかったよ。ひらがなで いれてね`
+            : 'ひらがなで いれてね'
           : heard
             ? `「${shorten(heard)}」と きこえたけど、よめなかったよ。もういちど いってね`
             : 'ききとれなかったよ。もういちど いってね',
