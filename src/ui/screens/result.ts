@@ -21,6 +21,7 @@ function recordText(mode: GameResult['mode'], value: number | null): string {
   if (value === null) return 'ー';
   if (isTimeMiss(mode)) return `${formatSeconds(value)} びょう`;
   if (mode === 'concentration') return `${value} かい`;
+  if (mode === 'whack') return `${value} てん`;
   if (mode === 'slidePuzzle' || mode === 'lightsOff') return formatMinSec(value);
   return `レベル ${value}`;
 }
@@ -38,6 +39,8 @@ export function recordOf(result: GameResult): number {
     case 'slidePuzzle':
     case 'lightsOff':
       return result.timeMs;
+    case 'whack':
+      return result.score;
     default:
       return result.level;
   }
@@ -47,9 +50,23 @@ function resultSub(result: GameResult): string | null {
   if ('misses' in result) return `ミス ${result.misses}かい`;
   if (result.mode === 'concentration') return `タイム ${formatSeconds(result.timeMs)}びょう`;
   if (result.mode === 'slidePuzzle') return `${result.moves}かい うごかした`;
+  if (result.mode === 'whack') {
+    const speed = result.avgMs === null ? '' : ` ・ はやさ ${formatSeconds(result.avgMs)}びょう`;
+    return `あたり ${result.hits}/${result.goTotal} ・ あかを おした ${result.nogoTaps}かい${speed}`;
+  }
   if (result.mode === 'lightsOff')
     return `${result.moves}かい おした${result.hints > 0 ? ` ・ ヒント ${result.hints}かい` : ''}`;
   return null;
+}
+
+/** 補足の行。「 ・ 」の区切りごとにまとめて、ことばの途中で折り返さない */
+function subLine(text: string): HTMLElement {
+  const parts = text.split(' ・ ');
+  return h(
+    'p',
+    { class: 'result-sub' },
+    ...parts.flatMap((t, i) => [i > 0 ? ' ・ ' : null, h('span', { class: 'nobr', text: t })]),
+  );
 }
 
 /** 大きな記録表示（単位は小さく、折り返さない） */
@@ -59,6 +76,8 @@ function recordValue(mode: GameResult['mode'], value: number | null): HTMLElemen
     return h('p', { class: 'result-value' }, formatSeconds(value), h('span', { class: 'unit', text: 'びょう' }));
   if (mode === 'concentration')
     return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'かい' }));
+  if (mode === 'whack')
+    return h('p', { class: 'result-value' }, String(value), h('span', { class: 'unit', text: 'てん' }));
   if (mode === 'slidePuzzle' || mode === 'lightsOff') {
     const { m, s } = minSec(value);
     return h(
@@ -97,7 +116,7 @@ export function createResult(ctx: AppContext, result: GameResult, info: ResultIn
     info.isNew ? h('p', { class: 'new-record' }, h('span', { 'aria-hidden': 'true', text: '★ ' }), 'あたらしい きろく！') : null,
     h('p', { class: 'result-label', text: 'こんかいの きろく' }),
     recordValue(result.mode, value),
-    sub ? h('p', { class: 'result-sub', text: sub }) : null,
+    sub ? subLine(sub) : null,
     h('p', { class: 'result-best' }, 'ベスト ', h('strong', { text: recordText(result.mode, info.best) })),
   );
 

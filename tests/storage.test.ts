@@ -8,7 +8,7 @@ import {
   setDifficulty,
 } from '../src/storage';
 
-const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null };
+const empty = { numberTouch: null, lightMemory: null, shapeMemory: null, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null };
 
 describe('parseSave', () => {
   it('空のときは初期値（難易度は ふつう）', () => {
@@ -36,9 +36,9 @@ describe('parseSave', () => {
     const data = {
       version: 2,
       best: {
-        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000 },
-        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null },
-        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null },
+        easy: { numberTouch: 8000, lightMemory: 4, shapeMemory: null, concentration: 11, slidePuzzle: 95000, stroop: 21000, mathTouch: 40000, lightsOff: 61000, reverseMemory: 5, oddKanji: 25000, whack: 20 },
+        normal: { numberTouch: 15230, lightMemory: 7, shapeMemory: 4, concentration: null, slidePuzzle: null, stroop: null, mathTouch: null, lightsOff: null, reverseMemory: null, oddKanji: null, whack: null },
+        hard: { numberTouch: null, lightMemory: null, shapeMemory: 2, concentration: 30, slidePuzzle: 1500000, stroop: 33000, mathTouch: null, lightsOff: null, reverseMemory: 9, oddKanji: null, whack: null },
       },
       settings: { sound: false, vibration: true, difficulty: 'hard' },
     };
@@ -215,6 +215,18 @@ describe('records', () => {
     expect(d.best.hard).toEqual({ ...empty, reverseMemory: 6, oddKanji: 30000 });
     expect(applyRecord(d, 'hard', 'oddKanji', 31000).isNew).toBe(false);
     expect(applyRecord(d, 'hard', 'oddKanji', 29000).isNew).toBe(true);
+  });
+
+  it('もぐらたたきは とくてんが大きいほど良い。0 てん以下は記録しない', () => {
+    expect(isBetter('whack', 20, 18)).toBe(true);
+    expect(isBetter('whack', 18, 20)).toBe(false);
+    const r = applyRecord(defaultSave(), 'normal', 'whack', 18);
+    expect(r.isNew).toBe(true);
+    expect(r.data.best.normal).toEqual({ ...empty, whack: 18 });
+    expect(applyRecord(r.data, 'normal', 'whack', 18).isNew).toBe(false);
+    expect(applyRecord(r.data, 'normal', 'whack', 22).isNew).toBe(true);
+    expect(applyRecord(defaultSave(), 'normal', 'whack', 0).isNew).toBe(false);
+    expect(applyRecord(defaultSave(), 'normal', 'whack', -2).isNew).toBe(false);
   });
 
   it('applyRecord はその難易度だけ更新する', () => {

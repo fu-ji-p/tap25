@@ -4,12 +4,12 @@ export const APP_NAME = 'タップ25';
 /**
  * 難易度ごとの盤面（一辺のマス数）、かたちきおくの点灯数の上限（盤面の約 6 割）、
  * いろよみで使う色の数（STROOP_COLORS の先頭から）、けいさんタッチで出す計算の種類、
- * ひかりけしの問題を作るときに押すマスの数
+ * ひかりけしの問題を作るときに押すマスの数、もぐらたたきで 1 ぴきが出ている時間（ミリ秒、はじめ）
  */
 export const DIFFICULTIES = {
-  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4 },
-  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6 },
-  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8 },
+  easy: { label: 'かんたん', size: 4, shapeMaxLit: 10, stroopColors: 4, mathOps: ['+'], lightsPresses: 4, whackShowMs: 1100 },
+  normal: { label: 'ふつう', size: 5, shapeMaxLit: 15, stroopColors: 5, mathOps: ['+', '-'], lightsPresses: 6, whackShowMs: 950 },
+  hard: { label: 'むずかしい', size: 6, shapeMaxLit: 22, stroopColors: 6, mathOps: ['+', '-', '×'], lightsPresses: 8, whackShowMs: 800 },
 } as const;
 
 export type Difficulty = keyof typeof DIFFICULTIES;
@@ -79,3 +79,11 @@ export const LIGHTS_HINT_PENALTY_MS = 10000;
 
 /** まちがいさがし：まちがえたときに足す時間 */
 export const ODD_KANJI_PENALTY_MS = 1000;
+
+/** もぐらたたき：きいろ（たたく）と あか（たたかない）の数 */
+export const WHACK_GO = 24;
+export const WHACK_NOGO = 8;
+/** もぐらたたき：さいごの 1 ぴきは はじめの この割合の時間だけ出る（だんだん速くなる） */
+export const WHACK_END_SPEED = 0.7;
+/** もぐらたたき：つぎが出るまでの間（ミリ秒、この範囲でランダム） */
+export const WHACK_GAP_MS = { min: 250, max: 550 } as const;

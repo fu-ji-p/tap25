@@ -3,10 +3,10 @@ import type { Difficulty } from './config';
 export type { Difficulty } from './config';
 
 /** ゲームモード */
-export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'versus';
+export type ModeId = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack' | 'versus';
 
 /** 記録を保存するモード */
-export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji';
+export type RecordMode = 'numberTouch' | 'lightMemory' | 'shapeMemory' | 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack';
 
 /** 1 つの難易度のベスト記録 */
 export type BestRecords = {
@@ -20,6 +20,7 @@ export type BestRecords = {
   lightsOff: number | null; // ミリ秒（2.5.0 で追加）
   reverseMemory: number | null; // レベル（2.6.0 で追加）
   oddKanji: number | null; // ミリ秒（2.7.0 で追加）
+  whack: number | null; // とくてん（2.8.0 で追加）
 };
 
 /** localStorage に保存するデータ（キー tap25:v1、形式 version 2） */
@@ -32,7 +33,7 @@ export type SaveData = {
 /** 旧形式（バージョン 1.x）。読み込み時に version 2 へ移行する */
 export type SaveDataV1 = {
   version: 1;
-  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji'>;
+  best: Omit<BestRecords, 'concentration' | 'slidePuzzle' | 'stroop' | 'mathTouch' | 'lightsOff' | 'reverseMemory' | 'oddKanji' | 'whack'>;
   settings: { sound: boolean; vibration: boolean };
 };
 
@@ -51,7 +52,8 @@ export type CellState =
   | 'tile' // スライドパズル：絵のタイル
   | 'hole' // スライドパズル：空きマス
   | 'paint' // いろよみ：色のマス（色は --paint）
-  | 'kanji'; // まちがいさがし：漢字のマス（明朝体）
+  | 'kanji' // まちがいさがし：漢字のマス（明朝体）
+  | 'nogo'; // もぐらたたき：あかい もぐら（押してはダメ）
 
 /** 1 回のプレイ結果 */
 export type GameResult =
@@ -64,4 +66,13 @@ export type GameResult =
   | { mode: 'mathTouch'; difficulty: Difficulty; timeMs: number; misses: number }
   | { mode: 'lightsOff'; difficulty: Difficulty; timeMs: number; moves: number; hints: number }
   | { mode: 'reverseMemory'; difficulty: Difficulty; level: number }
-  | { mode: 'oddKanji'; difficulty: Difficulty; timeMs: number; misses: number };
+  | { mode: 'oddKanji'; difficulty: Difficulty; timeMs: number; misses: number }
+  | {
+      mode: 'whack';
+      difficulty: Difficulty;
+      score: number;
+      hits: number;
+      goTotal: number;
+      nogoTaps: number;
+      avgMs: number | null;
+    };

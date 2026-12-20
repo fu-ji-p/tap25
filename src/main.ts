@@ -11,6 +11,7 @@ import { createStroopGame } from './ui/modes/stroopGame';
 import { createMathTouchGame } from './ui/modes/mathTouchGame';
 import { createLightsOffGame } from './ui/modes/lightsOffGame';
 import { createOddKanjiGame } from './ui/modes/oddKanjiGame';
+import { createWhackGame } from './ui/modes/whackGame';
 import { startVersus } from './ui/modes/versus';
 import { createHome } from './ui/screens/home';
 import { createResult, createVersusResult, recordOf } from './ui/screens/result';
@@ -126,6 +127,15 @@ const nav: Nav = {
           difficulty,
           onQuit: () => nav.home(),
           onFinish: (o) => nav.result({ mode: 'oddKanji', difficulty, ...o }),
+        }),
+      );
+    } else if (mode === 'whack') {
+      mount(
+        createWhackGame({
+          title,
+          difficulty,
+          onQuit: () => nav.home(),
+          onFinish: (o) => nav.result({ mode: 'whack', difficulty, ...o }),
         }),
       );
     } else {

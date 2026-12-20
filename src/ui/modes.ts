@@ -12,6 +12,7 @@ export const MODES: readonly ModeInfo[] = [
   { id: 'concentration', title: 'しんけいすいじゃく', desc: 'おなじ かずの ペアを さがそう', icon: '♠\uFE0E' },
   { id: 'slidePuzzle', title: 'スライドパズル', desc: 'タイルを うごかして えを かんせい', icon: '▦\uFE0E' },
   { id: 'stroop', title: 'いろよみ', desc: 'もじの「いろ」の マスを タッチ', icon: 'あ' },
+  { id: 'whack', title: 'もぐらたたき', desc: 'きいろは タッチ、あかは がまん', icon: '◉\uFE0E' },
   { id: 'mathTouch', title: 'けいさんタッチ', desc: 'しきの こたえを さがして タッチ', icon: '＋' },
   { id: 'oddKanji', title: 'まちがいさがし', desc: 'ひとつだけ ちがう かんじを さがそう', icon: '漢' },
   { id: 'lightsOff', title: 'ひかりけし', desc: 'おすと まわりも かわる。ぜんぶ けそう', icon: '◐\uFE0E' },
