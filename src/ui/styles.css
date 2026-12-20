@@ -1676,6 +1676,7 @@ button {
   display: flex;
   gap: 8px;
   width: min(100%, 360px);
+  justify-self: center;
 }
 
 .shiritori-input {

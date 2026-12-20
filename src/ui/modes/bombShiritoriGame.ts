@@ -91,6 +91,10 @@ export function createBombShiritoriGame(opts: {
 
   let listener: Listener | null = speechAvailable() ? createListener() : null;
   let keyboard = listener === null;
+  /** 文字入力欄に 打ちかけの ことば（画面を作り直しても 消さない） */
+  let draft = '';
+  /** さいごに 文字で 入れたか（それなら 次も 入力欄に カーソルを置く） */
+  let preferTyping = false;
   scope.onDispose(() => listener?.abort());
 
   /* ===== 表示 ===== */
@@ -189,12 +193,16 @@ export function createBombShiritoriGame(opts: {
       type: 'text',
       class: 'shiritori-input',
       lang: 'ja',
-      placeholder: 'ひらがなで いれてね',
+      placeholder: keyboard ? 'ひらがなで いれてね' : 'ひらがなでも OK',
       autocomplete: 'off',
       autocapitalize: 'off',
       spellcheck: 'false',
       enterkeyhint: 'done',
       'aria-label': 'ことば',
+    });
+    input.value = draft;
+    input.addEventListener('input', () => {
+      draft = input.value;
     });
     const form = h('form', { class: 'shiritori-form' }, input, h('button', { type: 'submit', class: 'btn btn-primary' }, 'おくる'));
     form.addEventListener('submit', (e) => {
@@ -202,6 +210,10 @@ export function createBombShiritoriGame(opts: {
       const v = input.value.trim();
       if (!v) return;
       input.value = '';
+      draft = '';
+      preferTyping = true;
+      // 聞き取り中に 文字で 送ったら、聞き取りは やめる
+      if (phase === 'listening') listener?.abort();
       // 文字で入れるときは ひらがな（カタカナ）だけ。漢字や英字は受け付けない
       if (!isKanaWord(toHiragana(cleanTranscript(v)))) {
         shell.setMessage('ひらがなで いれてね', 'bad');
@@ -252,14 +264,20 @@ export function createBombShiritoriGame(opts: {
     }
     const giveUpBtn = button('あきらめる', () => void giveUp(), { class: 'btn btn-quiet giveup' });
     if (phase === 'ready' || phase === 'listening') {
-      // マイク（または入力欄）の となりに「あきらめる」を置いて 1 行にする
-      parts.push(keyboard ? h('div', { class: 'shiritori-row stack' }, keyboardForm(), giveUpBtn) : row(micButton(), giveUpBtn));
+      // マイク（または入力欄）の となりに「あきらめる」を置いて 1 行にする。
+      // マイクが つかえるときも、その下に 文字の入力欄を いつも出す（ゆびでも 入れられる）
+      parts.push(
+        ...(keyboard ? [h('div', { class: 'shiritori-row stack' }, keyboardForm(), giveUpBtn)] : [row(micButton(), giveUpBtn), keyboardForm()]),
+      );
     } else {
       parts.push(row(giveUpBtn));
     }
     if (import.meta.env.DEV) parts.push(devForm());
+    // 打っている途中に 画面が作り直されても、カーソルを 入力欄に残す
+    const active = document.activeElement;
+    const wasTyping = active instanceof HTMLInputElement && active.matches('.shiritori-input:not(.dev)');
     shell.setNote(h('div', { class: 'shiritori-controls' }, ...parts));
-    if (focusInput) shell.el.querySelector<HTMLInputElement>('.shiritori-input:not(.dev)')?.focus({ preventScroll: true });
+    if (focusInput || wasTyping) shell.el.querySelector<HTMLInputElement>('.shiritori-input:not(.dev)')?.focus({ preventScroll: true });
   };
 
   /* ===== 入力 ===== */
@@ -280,6 +298,7 @@ export function createBombShiritoriGame(opts: {
       return;
     }
     if (phase !== 'ready') return;
+    preferTyping = false;
     preview = null;
     paint();
     micReady = false;
@@ -388,7 +407,7 @@ export function createBombShiritoriGame(opts: {
     } else {
       phase = 'ready';
     }
-    renderControls(keyboard);
+    renderControls(keyboard || preferTyping);
   }
 
   function retry(): void {
@@ -398,7 +417,7 @@ export function createBombShiritoriGame(opts: {
     phase = 'ready';
     paint();
     shell.setMessage('');
-    renderControls(keyboard);
+    renderControls(keyboard || preferTyping);
   }
 
   function groupOk(): void {
@@ -421,7 +440,7 @@ export function createBombShiritoriGame(opts: {
     phase = 'ready';
     shell.setMessage('');
     renderPrompt();
-    renderControls(keyboard);
+    renderControls(keyboard || preferTyping);
   }
 
   async function giveUp(): Promise<void> {
@@ -552,7 +571,7 @@ export function createBombShiritoriGame(opts: {
             h('p', { class: 'math-kinds', text: `じかんは ${min}ぷん` }),
             keyboard
               ? h('p', { class: 'math-kinds', text: 'この たんまつでは もじで いれてね' })
-              : h('p', { class: 'math-kinds', text: 'マイクを つかうよ。『きょか』が でたら おしてね' }),
+              : h('p', { class: 'math-kinds', text: 'マイクを つかうよ。『きょか』が でたら おしてね（もじでも いれられるよ）' }),
           ),
           start,
         ),
@@ -606,8 +625,8 @@ export function createBombShiritoriGame(opts: {
       if (left <= 0) finish('timeup');
     });
     phase = 'ready';
-    shell.setMessage(keyboard ? 'ことばを いれてね' : 'マイクを おして ことばを いってね');
-    renderControls(keyboard);
+    shell.setMessage(keyboard ? 'ことばを いれてね' : 'マイクで いうか、もじで いれてね');
+    renderControls(keyboard || preferTyping);
   }
 
   void run();
